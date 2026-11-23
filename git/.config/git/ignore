@@ -1,0 +1,5 @@
+# git worktrees (worktrunk nested layout)
+.worktrees/
+
+# Claude Code local settings
+**/.claude/settings.local.json
