@@ -123,6 +123,9 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/Library/Application Support/Claude/claude_desktop_config.json
   ~/.gemini
   ~/.pi/agent/keybindings.json
+  ~/.pi/agent/AGENTS.md
+  ~/.pi/agent/extensions
+  ~/.local/npm-guard
   ```
   For each existing path, apply the following logic:
   1. **`.backup/` exists and is up-to-date**: The user already ran `backup_configs.sh`. Safe to delete the original and proceed.
@@ -174,6 +177,8 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   **Package-specific notes**:
   - **fish**: `fish_variables` is auto-modified by Fish at runtime (`set -U`). It is NOT tracked in the stow package. The fish package uses file-level symlinks for `config.fish` and `functions/*.fish`, while `fish_variables` remains a standalone local file in `~/.config/fish/`.
   - **claude**: Manages `settings.json`, `keybindings.json`, `hooks/`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
+  - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
+  - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
 
 ### 4. Post-setup & Initialization
 
@@ -356,8 +361,13 @@ bash -n claude/.claude/hooks/cmux-notify.sh
 uv --version
 cat uv/.config/uv/uv.toml
 
-# pi（agent keybindings）
+# pi（agent keybindings + extensions）
 jq empty pi/.pi/agent/keybindings.json
+test -f pi/.pi/agent/extensions/deny-commands.ts
+
+# npm-guard（shim executable + fish PATH prepend present）
+test -x npm-guard/.local/npm-guard/npm
+rg -q "npm-guard" fish/.config/fish/config.fish
 ```
 
 Notes:

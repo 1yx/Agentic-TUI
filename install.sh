@@ -59,9 +59,11 @@ command -v stow >/dev/null 2>&1 || { echo "install.sh: stow not found on PATH" >
 os="$(uname -s | tr '[:upper:]' '[:lower:]')"   # darwin | linux
 has_bin() { command -v "$1" >/dev/null 2>&1; }
 
-# Top-level dirs that are NOT stow packages (project scaffolding/data). Used only
-# by --check to avoid false "orphan" reports.
-NON_STOW_DIRS=(.git .backup openspec .pi node_modules .trash)
+# Top-level non-hidden dirs that are NOT stow packages (project scaffolding).
+# Used only by --check to avoid false "orphan" reports. Hidden dirs (.git,
+# .backup, .worktrees, ...) never match the `*` glob in the loop below, so they
+# need no entry here.
+NON_STOW_DIRS=(openspec node_modules)
 is_non_stow() { local x; for x in "${NON_STOW_DIRS[@]}"; do [ "$1" = "$x" ] && return 0; done; return 1; }
 
 # --- read manifest: build selection + a space-joined manifest package set ---

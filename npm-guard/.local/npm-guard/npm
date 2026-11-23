@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# npm guard — this environment standardizes on pnpm.
+#
+# Stow package: npm-guard (Agentic-TUI). The shim dir (~/.local/npm-guard) is
+# prepended to PATH at the END of fish config.fish, AFTER conf.d/* has run, so it
+# wins the PATH lookup over fnm/homebrew npm in every shell that inherits fish's
+# PATH — including non-interactive agent shells (bash -c), which load no rc files.
+#
+# Interactive fish keeps its own function-level guard instead:
+#   fish/.config/fish/functions/npm.fish  (escape hatch there: `command npm ...`)
+#
+# Escape hatch for this shim (note: `command npm` does NOT bypass a PATH shim):
+#   NPM_ALLOW=1 npm <args>   → exec the real npm found later on PATH.
+
+if [ -n "$NPM_ALLOW" ]; then
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  while IFS= read -r cand; do
+    [ "$cand" = "$self" ] && continue
+    exec "$cand" "$@"
+  done < <(type -ap npm 2>/dev/null)
+  echo "npm-guard: no real npm found on PATH besides the guard" >&2
+  exit 127
+fi
+
+printf '%s\n' \
+  "[Blocked] The npm command is intercepted because this environment standardizes on pnpm." \
+  "Use pnpm instead. If you really need the original npm, run 'NPM_ALLOW=1 npm ...'" >&2
+exit 1

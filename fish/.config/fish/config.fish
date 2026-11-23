@@ -71,3 +71,11 @@ if not string match -q -- "$PNPM_HOME/bin" $PATH
   set -gx PATH "$PNPM_HOME/bin" $PATH
 end
 # pnpm end
+
+# npm guard — prepend the shim dir so `npm` resolves to the guard, not to
+# fnm/homebrew npm. Must run AFTER conf.d/* (fnm init) to win the PATH lookup;
+# covers non-interactive agent shells (bash -c) which load no rc files.
+# Escape hatch for the shim: NPM_ALLOW=1 npm ... (see npm-guard package).
+if not string match -q -- "$HOME/.local/npm-guard" $PATH
+  set -gx PATH "$HOME/.local/npm-guard" $PATH
+end
