@@ -66,21 +66,41 @@ function devflow-upgrade --description 'Execute all pending updates'
         set -l pnpm_before (pnpm --version 2>/dev/null)
         __devflow_log "pnpm before: $pnpm_before"
 
+        # pnpm self-update — two exclusive install modes:
+        # - corepack (when installed): re-activate latest. No version pin —
+        #   `pnpm@latest-11` would downgrade a pnpm 12 install.
+        # - npm global under fnm: corepack stopped shipping with Node ≥25,
+        #   so update via npm instead. `command npm` bypasses the fish wrapper
+        #   function (functions/npm.fish); NPM_ALLOW=1 passes the npm-guard
+        #   PATH shim (~/.local/npm-guard/npm) — both layers must be cleared.
+        set -l selfupdate_ok false
+        set -l selfupdate_attempted false
         if command -q corepack
-            if corepack enable >$o 2>&1; and corepack prepare pnpm@latest-11 --activate >$o 2>&1
-                set -l pnpm_after (pnpm --version 2>/dev/null)
-                if test -n "$pnpm_before"; and test -n "$pnpm_after"; and test "$pnpm_before" != "$pnpm_after"
-                    echo "    pnpm  $pnpm_before → $pnpm_after "(set_color green)"✓"(set_color normal)
-                    set total_updated (math $total_updated + 1)
-                else
-                    echo "    pnpm  $pnpm_after "(set_color green)"✓"(set_color normal)
-                end
-            else
-                echo "    pnpm self-update "(set_color red)"✘"(set_color normal)
-                set failures (math $failures + 1)
+            set selfupdate_attempted true
+            if corepack enable >$o 2>&1; and corepack prepare pnpm@latest --activate >$o 2>&1
+                set selfupdate_ok true
             end
+        else if command -q npm
+            set selfupdate_attempted true
+            set -lx NPM_ALLOW 1
+            if command npm install -g pnpm@latest >$o 2>&1
+                set selfupdate_ok true
+            end
+        end
+
+        if test "$selfupdate_ok" = true
+            set -l pnpm_after (pnpm --version 2>/dev/null)
+            if test -n "$pnpm_before"; and test -n "$pnpm_after"; and test "$pnpm_before" != "$pnpm_after"
+                echo "    pnpm  $pnpm_before → $pnpm_after "(set_color green)"✓"(set_color normal)
+                set total_updated (math $total_updated + 1)
+            else
+                echo "    pnpm  $pnpm_after "(set_color green)"✓"(set_color normal)
+            end
+        else if test "$selfupdate_attempted" = true
+            echo "    pnpm self-update "(set_color red)"✘"(set_color normal)
+            set failures (math $failures + 1)
         else
-            echo "    "(set_color yellow)"⚠ corepack not found, skipping pnpm self-update"(set_color normal)
+            echo "    "(set_color yellow)"⚠ corepack/npm not found, skipping pnpm self-update"(set_color normal)
         end
 
         # Snapshot outdated before upgrade. pnpm 11's default table output is
