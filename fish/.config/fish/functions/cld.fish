@@ -29,6 +29,7 @@ function cld --argument provider
         case proxy
             set -a env_args ANTHROPIC_BASE_URL=$CLD_PROXY_URL
             set -a env_args ANTHROPIC_AUTH_TOKEN=$CLD_PROXY_TOKEN
+            set -a env_args CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
         case glm
             set -a env_args ANTHROPIC_BASE_URL=$CLD_GLM_URL
             set -a env_args ANTHROPIC_AUTH_TOKEN=$CLD_GLM_TOKEN
