@@ -1,0 +1,11 @@
+[projects."github.com/1yx/endurance-race"]
+approved-commands = [
+    "pnpm install",
+    "wt step copy-ignored",
+]
+
+[projects."github.com/1yx/epub-reader"]
+approved-commands = [
+    "pnpm install",
+    "wt step copy-ignored",
+]
