@@ -11,6 +11,8 @@
 
 - Prefer `pnpm` over `npm` for all Node.js package management tasks
 - Prefer `rg` over `grep` for text search
+  - Pitfall: never port `grep -rn` habits to `rg`. `rg` recurses by default, and its `-r` is `--replace` **with an argument** — `rg -rn PAT` silently replaces every match with the literal string `n` instead of listing hits. If line numbers are wanted, use `rg -n PAT`.
+  - Pitfall: with multiple file args (or a directory), `rg` prefixes every output line with `path:` (same as `grep`); the prefix appears whether or not `-r`/`-o` is used. Piping that into `sort -u | wc -l` counts unique *paths* mixed with matches (real case: got 3 for three files). Add `-I` (`--no-filename`) when feeding rg output into a pipeline.
 - Prefer `fd` over `find` for file search
 - Prefer `jq` over `python3 -c 'import json...'` for JSON processing
 - Prefer `uv` over `pip` for Python package management
