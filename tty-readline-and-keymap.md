@@ -227,7 +227,7 @@ Fish / Helix / Claude Code — 不使用 GNU Readline，自行实现行编辑
 - **Fish 不用 GNU Readline**，自己实现了行编辑，但沿用同样的 Emacs 按键（`Ctrl+A/E/B/F/N/P`），因为是肌肉记忆层面的约定
 - **Helix、Claude Code 同理**，各自实现输入处理，遵循 Emacs 惯例而非某个规范
 
-keymap.md 中 Global 表里的快捷键，本质上是 40 年来由 Emacs → tcsh → GNU Readline 传播下来的**惯例**，不是某个 ISO/POSIX 规范的产物。
+KEYMAP.md 中 Global 表里的快捷键，本质上是 40 年来由 Emacs → tcsh → GNU Readline 传播下来的**惯例**，不是某个 ISO/POSIX 规范的产物。
 
 ## 7. Raw 模式与应用程序行为
 
@@ -261,9 +261,9 @@ Ghostty 不参与 raw 模式切换，它只负责把键盘事件变成字节发�
 
 这意味着 `c_cc` 中定义的大部分行为被绕过，应用自行决定每个按键的含义。
 
-### 与 keymap.md 的重叠
+### 与 KEYMAP.md 的重叠
 
-| TTY `c_cc` | TTY 行为 | keymap.md | 工具行为 | 冲突？ |
+| TTY `c_cc` | TTY 行为 | KEYMAP.md | 工具行为 | 冲突？ |
 |---|---|---|---|---|
 | `^C` | SIGINT | Fish `Ctrl+C` cancel | 同义，工具保留 TTY 处理 | 无 |
 | `^D` | VEOF（退出） | Fish `Ctrl+D` exit | 同义 | 无 |
