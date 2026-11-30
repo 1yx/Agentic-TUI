@@ -69,7 +69,8 @@ function cdp --description "Chrome with remote debugging (detached)"
             end
             set -l name "$argv[1]"
             set -e argv[1]
-            __cdp_launch "$chrome_root" "$dup_root" "$name" $argv
+            __cdp_launch "$chrome_root" "$dup_root" "$name" $argv; or return 1
+        return 0
     end
 
     open -na "Google Chrome" --args \
