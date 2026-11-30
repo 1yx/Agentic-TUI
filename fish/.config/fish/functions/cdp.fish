@@ -40,11 +40,6 @@ function cdp --description "Chrome with remote debugging (detached)"
     set -l chrome_root "$HOME/Library/Application Support/Google/Chrome"
     set -l dup_root "$HOME/.chrome-cdp-dup"
 
-    if test (count $argv) -gt 0; and string match -q -- '-*' "$argv[1]"; and not contains -- "$argv[1]" -l --list -h --help -p --profile
-        echo "cdp: 不认识的选项 '$argv[1]';用 cdp -h 看用法" >&2
-        return 1
-    end
-
     switch "$argv[1]"
         case -l --list
             set -l sep (printf '\t')
