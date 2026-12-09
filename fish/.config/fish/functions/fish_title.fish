@@ -6,9 +6,9 @@ function fish_title
     set -l name
     set -l branch (git -C $PWD branch --show-current 2>/dev/null)
     if test -n "$branch"
-        set name \ue0a0$branch
+        set name \ue0a0 $branch
     else if git -C $PWD rev-parse --git-dir >/dev/null 2>&1
-        set name \ue0a0(git -C $PWD rev-parse --short HEAD 2>/dev/null)
+        set name \ue0a0 (git -C $PWD rev-parse --short HEAD 2>/dev/null)
     else
         set name (basename $PWD)
     end

@@ -19,7 +19,7 @@ function gitRef(cwd: string): string | null {
 
 function terminalTitle(): string {
   const ref = gitRef(process.cwd());
-  return ref ? `${BRANCH_GLYPH}${ref}` : path.basename(process.cwd());
+  return ref ? `${BRANCH_GLYPH} ${ref}` : path.basename(process.cwd());
 }
 
 export default function (pi: ExtensionAPI) {
