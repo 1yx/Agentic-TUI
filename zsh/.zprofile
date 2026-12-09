@@ -1,17 +1,8 @@
-eval "$(/opt/homebrew/bin/brew shellenv)"
+# ~/.zprofile: read by login zsh. Claude Code runs every tool command through `zsh -l`.
+# The login shell is fish; this file exists only so that zsh login shells (Claude Code, a
+# manual `zsh -l`) get the same environment as fish. See AGENT-SHELLS.md.
+#
+# No gnubin here: bare names stay the macOS BSD tools, GNU tools are called by their g-
+# prefix (gsed, gawk, gdate, ...). This used to shadow coreutils for Claude Code only.
 
-# GNU coreutils (timeout, stat, date, readlink, realpath, etc.)
-export PATH="/opt/homebrew/opt/coreutils/libexec/gnubin:$PATH"
-
-# GNU which/indent (g-prefixed → default names via gnubin)
-export PATH="/opt/homebrew/opt/gnu-which/libexec/gnubin:$PATH"
-export PATH="/opt/homebrew/opt/gnu-indent/libexec/gnubin:$PATH"
-
-# GNU getopt (keg-only)
-export PATH="/opt/homebrew/opt/gnu-getopt/bin:$PATH"
-
-# PostgreSQL 17
-export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
-
-# Obsidian
-export PATH="$PATH:/Applications/Obsidian.app/Contents/MacOS"
+[ -f "$HOME/.config/shell/agent-env.sh" ] && . "$HOME/.config/shell/agent-env.sh"
