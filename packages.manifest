@@ -20,4 +20,4 @@ zsh	zsh	any	.zprofile
 pi	pi	any	.pi/agent/keybindings.json,.pi/agent/AGENTS.md,.pi/agent/extensions
 codex	codex	any	.codex/models.json,.codex/deepseek.config.toml
 npm-guard	pnpm	any	.local/npm-guard/npm
-rex	rex	any	.config/rex
+rex	rex	any	.config/rex/init.lua

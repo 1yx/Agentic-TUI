@@ -75,7 +75,7 @@ Rex is the terminal and the multiplexer. Install **Rex for Mac** from https://ww
 ```bash
 rex skill setup    # installs the Rex agent skill and session hooks for Claude Code, Codex, Pi, ...
 ```
-Inside Rex terminals `rex` is on `PATH` through `REX_BIN_DIR`. To reach it from other shells, link it once: `sudo ln -s "$REX_BIN_DIR/rex" /usr/local/bin/rex`. Without `rex` on `PATH`, `install.sh` skips the `rex` package.
+Inside Rex terminals `rex` is on `PATH` through `REX_BIN_DIR`. To reach it from other shells, link it once: `sudo ln -s "$REX_BIN_DIR/rex" /usr/local/bin/rex` (when `REX_BIN_DIR` is unset, the binary is at `~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`). Without `rex` on `PATH`, `install.sh` skips the `rex` package.
 
 Rex settings that the repo cannot manage (app state, `cmd+,`): Terminal → Keyboard → **Option key** must send Alt (every `alt+*` binding depends on it), Terminal → Typography (font), Themes → Import Theme (reads a Ghostty or iTerm color file).
 
@@ -126,6 +126,10 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.pi/agent/AGENTS.md
   ~/.pi/agent/extensions
   ~/.local/npm-guard
+  ~/.config/rex/init.lua
+  ~/.config/uv/uv.toml
+  ~/.codex/models.json
+  ~/.codex/deepseek.config.toml
   ```
   Ghostty, cmux and tmux are no longer stow packages: their configs are plain files in `~`
   (`~/.config/ghostty`, `~/.config/cmux`, `~/.tmux.conf`) owned by the user. Never back up,
@@ -176,7 +180,7 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
 
   **Package-specific notes**:
   - **fish**: `fish_variables` is auto-modified by Fish at runtime (`set -U`). It is NOT tracked in the stow package. The fish package uses file-level symlinks for `config.fish` and `functions/*.fish`, while `fish_variables` remains a standalone local file in `~/.config/fish/`.
-  - **claude**: Manages `settings.json`, `keybindings.json`, `hooks/`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
+  - **claude**: Manages `settings.json`, `keybindings.json`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
   - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
   - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
   - **rex**: Manages `~/.config/rex/init.lua` only (key bindings, key modes, custom actions). Everything else about Rex — theme, font, Option-key behavior, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing the file run `rex config check`, then `rex config reload`; Rex does not watch the file.
@@ -259,7 +263,7 @@ To add a new provider, add a `case` block in `cld.fish` and set the correspondin
 **Option B: claude-code-router (`ccr`)**
 A proxy router that routes Claude Code requests to different providers by task type. Install and configure:
 ```bash
-npm install -g @musistudio/claude-code-router
+pnpm add -g @musistudio/claude-code-router
 ccr start           # Starts proxy on 127.0.0.1:3456
 ccr code            # Launch claude through router
 ```
@@ -269,7 +273,7 @@ Config at `~/.claude-code-router/config.json`. Supports per-task-type model rout
 
 This repo pre-configures Claude Code permissions in `claude/.claude/settings.json` (symlinked to `~/.claude/settings.json`). The agent **MUST** ask the user to review these permissions and adjust to their comfort level. Key points:
 - Auto-allowed: `git`, `pnpm`, `bun`, `node`, `npx`, `uv`, `openspec`, `specify`, `rex`, read-only filesystem commands, `WebSearch`/`WebFetch`, MCP tools.
-- Always denied (requires human confirmation): `git push`, `npm`.
+- Always denied (requires human confirmation): `git push`, `npm`, `sed`.
 - To modify: edit `permissions.allow` or `permissions.deny` arrays in `claude/.claude/settings.json`.
 
 **Keybindings**

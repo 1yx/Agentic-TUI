@@ -42,7 +42,7 @@ The agent will handle: dependency installation, config backup & merge, Stow depl
 |----------|------|
 | Terminal / Multiplexer | [Rex](https://www.superlogical.com/rex/docs/llms.txt) |
 | Editor | [Helix](https://helix-editor.com/) |
-| AI Agent | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) / [Gemini CLI](https://github.com/google-gemini/gemini-cli) |
+| AI Agent | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) / [Codex](https://github.com/openai/codex) / [Gemini CLI](https://github.com/google-gemini/gemini-cli) / [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) |
 | File Manager | [Yazi](https://yazi-rs.github.io/) |
 | Git Interface | [LazyGit](https://github.com/jesseduffield/lazygit) |
 | Worktree Manager | [worktrunk](https://github.com/max-sixty/worktrunk) |
