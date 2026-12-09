@@ -89,7 +89,18 @@ function __cdp_launch --argument-names chrome_root dup_root name
     end
     set -l dup_dir "$dup_root/$dir"
 
+    # 已在运行 = 锁文件存在 且 固定端口能连。锁文件残留(实例被 kill -9)不算:否则下面的 open -na 会开出一个
+    # 没有调试端口的新实例,再 cdp -p 也只会往它里头开窗口(2026-12-03 实测)。残留 → 删锁、按未运行冷启动。
+    set -l running 0
     if test -e "$dup_dir/SingletonSocket"
+        if test -f "$dup_dir/cdp-port"; and nc -z -w 1 127.0.0.1 (cat "$dup_dir/cdp-port" | head -1) 2>/dev/null
+            set running 1
+        else
+            rm -f "$dup_dir/SingletonSocket" "$dup_dir/SingletonLock" "$dup_dir/SingletonCookie"
+            echo "cdp: '$dir' 锁文件残留但固定端口不通,按未运行处理(冷启动)" >&2
+        end
+    end
+    if test $running = 1
         # This snapshot's instance is already running: hand it a new window.
         open -na "Google Chrome" --args --user-data-dir="$dup_dir" $chrome_args
         if test -f "$dup_dir/cdp-port"
