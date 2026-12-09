@@ -6,7 +6,7 @@
 
 This repository is managed using GNU Stow. Each top-level directory is one stow package:
 
-`claude` `codex` `fish` `gemini` `git` `helix` `lazygit` `npm-guard` `pi` `rex` `starship` `uv` `worktrunk` `yazi` `zsh`
+`claude` `codex` `fish` `gemini` `git` `helix` `lazygit` `npm-guard` `pi` `rex` `shell` `bash` `starship` `uv` `worktrunk` `yazi` `zsh`
 
 `packages.manifest` is the authoritative list (package, gating binary, platform, backup paths). Ghostty, cmux and tmux are not managed: their configs are plain files in `~` owned by the user.
 
@@ -255,6 +255,7 @@ Interactions already defined in configuration files:
 | worktrunk Path | `worktrunk/.config/worktrunk/config.toml` | worktree path template |
 | Rex keys | `rex/.config/rex/init.lua` | tmux-style prefix keys on top of the Rex defaults |
 | Claude Code → Rex | `claude/.claude/settings.json` | SessionStart hook installed by `rex skill setup`; `Bash(rex:*)` allowed |
+| Agent shells | `shell/.config/shell/agent-env.sh`, `bash/.bash_profile`, `zsh/.zprofile` | Codex (`bash -lc`) and Claude Code (`zsh -l`) get fish's PATH policy; see AGENT-SHELLS.md |
 | Stow Deployment | dotfiles package | Unified management of symlinks in HOME |
 
 ---

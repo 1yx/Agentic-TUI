@@ -18,6 +18,7 @@ This repo manages config for:
 - `uv`
 - `claude` / `codex` / `gemini` / `pi`
 - `npm-guard`
+- `bash` / `shell` (login-shell PATH policy for Codex and Claude Code; see [AGENT-SHELLS.md](./AGENT-SHELLS.md))
 
 It uses GNU Stow. Each top-level directory is one stow package; `packages.manifest` is the list.
 
@@ -130,6 +131,8 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.config/uv/uv.toml
   ~/.codex/models.json
   ~/.codex/deepseek.config.toml
+  ~/.bash_profile
+  ~/.config/shell
   ```
   Ghostty, cmux and tmux are no longer stow packages: their configs are plain files in `~`
   (`~/.config/ghostty`, `~/.config/cmux`, `~/.tmux.conf`) owned by the user. Never back up,
@@ -184,6 +187,8 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
   - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
   - **rex**: Manages `~/.config/rex/init.lua` only (key bindings, key modes, custom actions). Everything else about Rex — theme, font, Option-key behavior, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing the file run `rex config check`, then `rex config reload`; Rex does not watch the file.
+  - **shell**: `~/.config/shell/agent-env.sh`, the fish PATH policy written once in POSIX sh for the login shells that AI agents run commands in (Codex `bash -lc`, Claude Code `zsh -l`). Homebrew ahead of the system paths, bare names stay BSD (no gnubin), GNU tools by their `g`-prefix. Keep it in step with `config.fish`. See `AGENT-SHELLS.md`.
+  - **bash**: `~/.bash_profile`, read by Codex's login bash. Sources `~/.profile` and the shared policy above; nothing else.
 
 ### 4. Post-setup & Initialization
 
@@ -236,6 +241,13 @@ If `git config --get user.name` is empty or wrong, the agent **MUST** guide the 
    ```
 
 `~/.gitconfig` is machine-local. `backup_configs.sh` does **not** back it up (the git package's manifest entry is `.config/git`, not `~/.gitconfig`) — back it up yourself, or just recreate it on each machine.
+
+#### Agent Shells
+The login shell is fish, but Codex runs every tool command through `bash -lc` and Claude Code through `zsh -l`; pi's `bash -c` inherits the fish that launched it. `~/.bash_profile` and `~/.zprofile` both source `~/.config/shell/agent-env.sh` (stow package `shell`), so all three get the same PATH policy. After any PATH change in `config.fish`, mirror it there and verify:
+```bash
+for t in git jq python3 date timeout node; do printf '%-8s bash=%s zsh=%s\n' $t "$(bash -lc "command -v $t")" "$(zsh -lc "command -v $t")"; done
+```
+Details and history: [AGENT-SHELLS.md](./AGENT-SHELLS.md).
 
 #### Claude Code Configuration
 The agent **MUST** ask the user to choose one of the following provider switching methods:

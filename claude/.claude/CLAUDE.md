@@ -22,7 +22,7 @@
 - Prefer `gindent` over `indent` for GNU indent features
 - Prefer `gnu-getopt` over `getopt` for long option parsing
 
-> Claude Code uses zsh as its default shell, ignoring `chsh` configuration. Since macOS built-in tools differ from GNU counterparts, GNU tools must be installed via Homebrew and their gnubin PATH configured in `.zprofile`.
+> Claude Code runs its shell commands in `zsh -l`, ignoring `chsh`. `~/.zprofile` sources `~/.config/shell/agent-env.sh`, which gives it the same PATH policy as the login shell fish: Homebrew ahead of the system paths, bare names stay BSD (no gnubin), GNU tools by their `g`-prefix. See `AGENT-SHELLS.md` in the Agentic-TUI repo.
 >
 > Homebrew packages: `fd` `ripgrep` `jq` `coreutils` `gnu-sed` `gawk` `findutils` `gnu-tar` `grep` `gnu-which` `gnu-indent` `gnu-getopt`
 

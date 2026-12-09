@@ -60,6 +60,7 @@ The agent will handle: dependency installation, config backup & merge, Stow depl
 | [ONESHOT.md](./ONESHOT.md) | One-shot (opinionated) setup — zero interaction |
 | [CLAUDE.md](./CLAUDE.md) | Design specs (maintainer reference) |
 | [KEYMAP.md](./KEYMAP.md) | Cheat sheet for all tool shortcuts |
+| [AGENT-SHELLS.md](./AGENT-SHELLS.md) | Which shell each AI agent runs commands in, and the one PATH policy they share |
 
 ## Principles
 
