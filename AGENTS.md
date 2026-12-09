@@ -78,7 +78,7 @@ rex skill setup    # installs the Rex agent skill and session hooks for Claude C
 ```
 Inside Rex terminals `rex` is on `PATH` through `REX_BIN_DIR`. To reach it from other shells, link it once: `sudo ln -s "$REX_BIN_DIR/rex" /usr/local/bin/rex` (when `REX_BIN_DIR` is unset, the binary is at `~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`). Without `rex` on `PATH`, `install.sh` skips the `rex` package.
 
-Rex settings that the repo cannot manage (app state, `cmd+,`): Terminal → Keyboard → **Option key** must send Alt (every `alt+*` binding depends on it), Terminal → Typography (font), Themes → Import Theme (reads a Ghostty or iTerm color file).
+Rex keeps its app settings (font, padding, Option key, theme) in its own preferences, not in `init.lua`. The repo carries them as a list, `rex/.config/rex/app-settings.conf`, applied by `scripts/rex-settings.sh` through Rex's Remote Control (Settings → General → Client Info); see §4. A theme is imported by hand: Settings → Themes → Import Theme reads a Ghostty or iTerm color file.
 
 #### Install worktrunk
 ```
@@ -128,6 +128,7 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.pi/agent/extensions
   ~/.local/npm-guard
   ~/.config/rex/init.lua
+  ~/.config/rex/app-settings.conf
   ~/.config/uv/uv.toml
   ~/.codex/models.json
   ~/.codex/deepseek.config.toml
@@ -186,7 +187,7 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   - **claude**: Manages `settings.json`, `keybindings.json`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
   - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
   - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
-  - **rex**: Manages `~/.config/rex/init.lua` only (key bindings, key modes, custom actions). Everything else about Rex — theme, font, Option-key behavior, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing the file run `rex config check`, then `rex config reload`; Rex does not watch the file.
+  - **rex**: `~/.config/rex/init.lua` (key bindings, key modes, custom actions) and `~/.config/rex/app-settings.conf` (the list of Rex app settings that `scripts/rex-settings.sh` applies through Remote Control). Everything else about Rex — theme, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing `init.lua` run `rex config check`, then `rex config reload`; Rex does not watch the file.
   - **shell**: `~/.config/shell/agent-env.sh`, the fish PATH policy written once in POSIX sh for the login shells that AI agents run commands in (Codex `bash -lc`, Claude Code `zsh -l`). Homebrew ahead of the system paths, bare names stay BSD (no gnubin), GNU tools by their `g`-prefix. Keep it in step with `config.fish`. See `AGENT-SHELLS.md`.
   - **bash**: `~/.bash_profile`, read by Codex's login bash. Sources `~/.profile` and the shared policy above; nothing else.
 
@@ -241,6 +242,14 @@ If `git config --get user.name` is empty or wrong, the agent **MUST** guide the 
    ```
 
 `~/.gitconfig` is machine-local. `backup_configs.sh` does **not** back it up (the git package's manifest entry is `.config/git`, not `~/.gitconfig`) — back it up yourself, or just recreate it on each machine.
+
+#### Rex App Settings
+Rex stores its app settings in `~/Library/Preferences/com.superlogical.rex.plist`, not in `init.lua`, so they are not stowed. The repo lists them in `rex/.config/rex/app-settings.conf` (Option key → Alt, font, line height, cursor, padding, toolbar, tab icons); `scripts/rex-settings.sh` applies each line as `rex -C <client> do client.setting.<name> value=<value>`. It needs Rex running and **Remote Control** on (Settings → General → Client Info) — the one step the agent cannot do; ask the user. Then:
+```bash
+scripts/rex-settings.sh -n     # dry run: prints the commands
+scripts/rex-settings.sh        # apply; stops at once if Remote Control is off
+```
+Theme, "Fill Padding with Program Colors", pane style and sidebar position have no entry in the list (no setting action, or a value the plist does not map); set those by hand if the user cares.
 
 #### Agent Shells
 The login shell is fish, but Codex runs every tool command through `bash -lc` and Claude Code through `zsh -l`; pi's `bash -c` inherits the fish that launched it. `~/.bash_profile` and `~/.zprofile` both source `~/.config/shell/agent-env.sh` (stow package `shell`), so all three get the same PATH policy. After any PATH change in `config.fish`, mirror it there and verify:
@@ -319,6 +328,8 @@ Run the following commands from the project root to verify each tool's configura
 # Rex（config check must exit 0 with no error or warning lines; keymap diagnostics must be empty）
 REX_CONFIG="$(pwd)/rex/.config/rex/init.lua" rex config check
 rex keymap --json | jq -e '.diagnostics | length == 0' >/dev/null
+bash -n scripts/rex-settings.sh
+scripts/rex-settings.sh -n >/dev/null        # needs Rex running; prints only
 
 # Stow（confirm command is available）
 stow --version

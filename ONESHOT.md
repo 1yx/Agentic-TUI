@@ -37,7 +37,7 @@ When an Agent is instructed to perform a "One-shot Setup", it MUST execute these
 - **SpecKit Init**: Run `specify init (basename (pwd))` in the repository root.
 - **Git Identity**: Write real identity (name/email/signingkey/proxy/editor) into `~/.gitconfig` — it overrides the stowed `~/.config/git/config` per-key (see `AGENTS.md` §4 load order). No `skip-worktree` needed; `~/.gitconfig` lives outside the repo.
 - **Keymap**: Generate `KEYMAP.md` based on current repo configs.
-- **Rex settings** (app state, not stowed): Settings → Terminal → Keyboard → **Option key** = send Alt; import the theme and set the font if the user has preferences.
+- **Rex app settings**: the one manual step — ask the user to turn on Remote Control (Rex → Settings → General → Client Info), then run `scripts/rex-settings.sh` (Option key → Alt, font, line height, cursor, padding, toolbar, tab icons). Import a theme by hand if the user has a preference.
 
 ### 5. Validation (Smoke Tests)
 - Run all smoke tests defined in `AGENTS.md` §5.

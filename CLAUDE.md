@@ -182,6 +182,7 @@ rules:
 - Session restore is Rex's job. Do not restart the Rex server or kill sessions unless asked, and never close the session you are running in without telling the user first.
 - Rename a session only when asked (`rex session rename`).
 - `~/.config/rex/init.lua` is stow-managed from `rex/.config/rex/init.lua`: edit the repo file, run `rex config check`, then `rex config reload`. A line that fails validation is skipped; a Lua syntax error keeps the previous good load.
+- App settings (font, theme, padding, Option key) live in Rex's preferences, not in `init.lua`. The repo's list is `rex/.config/rex/app-settings.conf`, applied by `scripts/rex-settings.sh` through Remote Control; never write `~/Library/Preferences/com.superlogical.rex.plist` by hand.
 
 ---
 
@@ -254,6 +255,7 @@ Interactions already defined in configuration files:
 | Starship prompt | `starship/.config/starship.toml` | git branch + dirty flag + language env |
 | worktrunk Path | `worktrunk/.config/worktrunk/config.toml` | worktree path template |
 | Rex keys | `rex/.config/rex/init.lua` | tmux-style prefix keys on top of the Rex defaults |
+| Rex app settings | `rex/.config/rex/app-settings.conf` → `scripts/rex-settings.sh` | Font, Option → Alt, padding, toolbar, tab icons; applied through Remote Control because Rex keeps app settings in its own plist |
 | Claude Code → Rex | `claude/.claude/settings.json` | SessionStart hook installed by `rex skill setup`; `Bash(rex:*)` allowed |
 | Agent shells | `shell/.config/shell/agent-env.sh`, `bash/.bash_profile`, `zsh/.zprofile` | Codex (`bash -lc`) and Claude Code (`zsh -l`) get fish's PATH policy; see AGENT-SHELLS.md |
 | Stow Deployment | dotfiles package | Unified management of symlinks in HOME |
