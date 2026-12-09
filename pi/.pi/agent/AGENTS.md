@@ -15,6 +15,8 @@
   - Pitfall: with multiple file args (or a directory), `rg` prefixes every output line with `path:` (same as `grep`); the prefix appears whether or not `-r`/`-o` is used. Piping that into `sort -u | wc -l` counts unique *paths* mixed with matches (real case: got 3 for three files). Add `-I` (`--no-filename`) when feeding rg output into a pipeline.
   - Pitfall: `rg`'s `-H` and `-I` are not fd's. In `rg`, `-H` is `--with-filename` and `-I` is `--no-filename`, so `rg -HI -c PAT` strips the file names and prints bare counts with nothing to tell them apart (real case: got 7 counts for 7 files, no names). The fd-style "hidden + ignored" is `rg --hidden --no-ignore` (or `-.`). Without it `rg` silently skips stow packages, whose payload lives in hidden dirs (`.config`, `.claude`, `.pi`, `.tmux.conf`), and reports far fewer hits than exist. Search this repo with `rg --hidden --no-ignore PAT --glob '!.git/**'`.
 - Prefer `fd` over `find` for file search
+- Prefer exact matching over a hand-written regex when the pattern is literal: `==` in awk/jq, `rg -F`, `[+]` for a literal plus
+  - Pitfall: in a hand-written regex, every literal occurrence of a metacharacter (`+`, `.`, `*`, `?`, `(`, `|`, …) must be escaped, not just the first.
 - Prefer `jq` over `python3 -c 'import json...'` for JSON processing
 - Prefer `uv` over `pip` for Python package management
 - Prefer `gsed` over `sed` for GNU sed features (in-place editing without backup extension)
