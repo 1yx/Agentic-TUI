@@ -2,11 +2,9 @@ import { execSync } from "node:child_process";
 import path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-// Terminal title while pi runs: the git branch of the cwd, the same as fish_title in the
+// Terminal title while pi runs: "π - <git branch>", the same format as fish_title in the
 // fish package, so the Rex tab shows the branch whether pi or the shell is in front.
-// Outside a repository: the directory name. Replaces pi's own "π - <dir>" title.
-const BRANCH_GLYPH = "\ue0a0"; // Powerline branch symbol, present in every Nerd Font
-
+// Outside a repository: "π - <directory>". Replaces pi's own "π - <dir>" title.
 function gitRef(cwd: string): string | null {
   const run = (command: string) =>
     execSync(command, { cwd, stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).toString().trim();
@@ -19,7 +17,7 @@ function gitRef(cwd: string): string | null {
 
 function terminalTitle(): string {
   const ref = gitRef(process.cwd());
-  return ref ? `${BRANCH_GLYPH} ${ref}` : path.basename(process.cwd());
+  return `π - ${ref ?? path.basename(process.cwd())}`;
 }
 
 export default function (pi: ExtensionAPI) {
