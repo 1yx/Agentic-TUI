@@ -7,15 +7,12 @@
 #                 separately in backup_configs.sh (OS-gated), not here.
 # install.sh stows a package iff platform matches AND `command -v <gating-binary>`.
 claude	claude	any	.claude
-cmux	cmux	darwin	.config/cmux
 fish	fish	any	.config/fish
 gemini	gemini	any	.gemini
-ghostty	ghostty	any	.config/ghostty
 git	git	any	.config/git
 helix	hx	any	.config/helix
 lazygit	lazygit	any	.config/lazygit
 starship	starship	any	.config/starship.toml
-tmux	tmux	any	.tmux.conf
 uv	uv	any	.config/uv
 worktrunk	wt	any	.config/worktrunk
 yazi	yazi	any	.config/yazi
@@ -23,3 +20,4 @@ zsh	zsh	any	.zprofile
 pi	pi	any	.pi/agent/keybindings.json,.pi/agent/AGENTS.md,.pi/agent/extensions
 codex	codex	any	.codex/models.json,.codex/deepseek.config.toml
 npm-guard	pnpm	any	.local/npm-guard/npm
+rex	rex	any	.config/rex

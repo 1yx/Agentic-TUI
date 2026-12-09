@@ -33,7 +33,6 @@ done < "$MANIFEST"
 # macOS-only app-support paths (not 1:1 with a stow package; OS-gated).
 if [ "$os" = "darwin" ]; then
   paths+=(
-    "Library/Application Support/com.mitchellh.ghostty"
     "Library/Application Support/lazygit"
     "Library/Application Support/Claude/claude_desktop_config.json"
   )
