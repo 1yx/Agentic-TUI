@@ -17,7 +17,7 @@
       "Bash(tree:*)",
       "Bash(echo:*)",
       "Bash(file:*)",
-      "Bash(cmux:*)",
+      "Bash(rex:*)",
       "Bash(say:*)",
       "WebSearch",
       "WebFetch",
@@ -33,24 +33,13 @@
   },
   "model": "sonnet",
   "hooks": {
-    "PostToolUse": [
+    "SessionStart": [
       {
-        "matcher": "Task",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/cmux-notify.sh PostToolUse Task"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/cmux-notify.sh Stop"
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
           }
         ]
       }

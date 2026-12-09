@@ -46,20 +46,6 @@ function e
     TERM=xterm-256color emacsclient -t $argv
 end
 
-# cmux workspace metadata refresh on every prompt.
-# Soft-loaded: only wraps fish_prompt when the cmux CLI is actually installed.
-# Must run AFTER all prompt-definers (e.g. starship in conf.d/), so it lives at the
-# end of config.fish (which runs after conf.d/* — verified fish 4.2.0 startup order).
-if status --is-interactive; and command -v cmux >/dev/null 2>&1
-    if not functions -q __cmux_prompt_base
-        functions --copy fish_prompt __cmux_prompt_base
-        function fish_prompt
-            _cmux_meta_refresh
-            __cmux_prompt_base
-        end
-    end
-end
-
 # pnpm
 switch (uname)
   case Darwin
