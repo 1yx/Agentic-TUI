@@ -252,7 +252,7 @@ scripts/rex-settings.sh        # apply; prints the Remote Control reminder first
                                # interactive terminal, waits for Enter (-y skips the wait)
 ```
 If the app still refuses actions the script stops at once with the path to the setting.
-Theme, pane style and sidebar position have no entry in the list (no setting action); set those by hand if the user cares. `app-settings.conf` ends with the plist value each enum writes (`defaults read com.superlogical.rex <key>`), handy when a new setting is added.
+Theme, pane style, sidebar position and "Vim motions in list search fields" (kept off, so Ctrl+K deletes to the end of the line in pickers) have no entry in the list (no setting action); set those by hand if the user cares. `app-settings.conf` ends with the plist value each enum writes (`defaults read com.superlogical.rex <key>`), handy when a new setting is added.
 
 #### Session and Tab Names
 One session is one project and one tab is one worktree, so both are named for you:
