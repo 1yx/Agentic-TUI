@@ -247,8 +247,10 @@ If `git config --get user.name` is empty or wrong, the agent **MUST** guide the 
 Rex stores its app settings in `~/Library/Preferences/com.superlogical.rex.plist`, not in `init.lua`, so they are not stowed. The repo lists them in `rex/.config/rex/app-settings.conf` (Option key → Alt, font, line height, cursor, padding, toolbar, tab icons); `scripts/rex-settings.sh` applies each line as `rex -C <client> do client.setting.<name> value=<value>`. It needs Rex running and **Remote Control** on (Settings → General → Client Info) — the one step the agent cannot do; ask the user. Then:
 ```bash
 scripts/rex-settings.sh -n     # dry run: prints the commands
-scripts/rex-settings.sh        # apply; stops at once if Remote Control is off
+scripts/rex-settings.sh        # apply; prints the Remote Control reminder first and, in an
+                               # interactive terminal, waits for Enter (-y skips the wait)
 ```
+If the app still refuses actions the script stops at once with the path to the setting.
 Theme, pane style and sidebar position have no entry in the list (no setting action); set those by hand if the user cares. `app-settings.conf` ends with the plist value each enum writes (`defaults read com.superlogical.rex <key>`), handy when a new setting is added.
 
 #### Agent Shells

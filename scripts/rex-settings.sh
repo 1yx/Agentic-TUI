@@ -6,14 +6,16 @@
 # Rex performs client actions only while Remote Control is on
 # (Rex → Settings → General → Client Info → Remote Control); the script cannot turn it on.
 #
-# Usage: scripts/rex-settings.sh [-n] [--conf FILE] [--client LABEL_OR_ID]
+# Usage: scripts/rex-settings.sh [-n] [-y] [--conf FILE] [--client LABEL_OR_ID]
 #   -n           dry run: print the commands, change nothing (works without a connected app)
+#   -y           do not wait for the user to turn on Remote Control
 #   --conf FILE  settings list; default ~/.config/rex/app-settings.conf (the stowed copy)
 #   --client X   the Rex app to configure, by label or ID; default: the only connected app
 # Environment: REX_BIN (default rex), REX_CLIENT (default client).
 set -euo pipefail
 
 dry=0
+yes=0
 conf="$HOME/.config/rex/app-settings.conf"
 client="${REX_CLIENT:-}"
 rex="${REX_BIN:-rex}"
@@ -21,9 +23,10 @@ rex="${REX_BIN:-rex}"
 while [ $# -gt 0 ]; do
   case "$1" in
     -n|--dry-run) dry=1 ;;
+    -y|--yes) yes=1 ;;
     --conf) conf=${2:?--conf needs a file}; shift ;;
     --client) client=${2:?--client needs a label or ID}; shift ;;
-    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,14p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -50,6 +53,15 @@ fi
 
 ok=0
 fail=0
+if [ "$dry" = 0 ]; then
+  cat <<'EOF'
+Rex applies these settings only while Remote Control is on:
+  Rex → Settings (cmd+,) → General → Client Info → Remote Control
+EOF
+  if [ "$yes" = 0 ] && [ -t 0 ]; then
+    read -r -p "Turn it on, then press Enter to continue (Ctrl-C to abort): " _
+  fi
+fi
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in ''|'#'*) continue ;; esac
   action=${line%%[[:space:]]*}
