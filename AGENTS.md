@@ -129,6 +129,7 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.local/npm-guard
   ~/.config/rex/init.lua
   ~/.config/rex/app-settings.conf
+  ~/.config/rex/auto-names.lua
   ~/.config/uv/uv.toml
   ~/.codex/models.json
   ~/.codex/deepseek.config.toml
@@ -187,7 +188,7 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   - **claude**: Manages `settings.json`, `keybindings.json`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
   - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
   - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
-  - **rex**: `~/.config/rex/init.lua` (key bindings, key modes, custom actions) and `~/.config/rex/app-settings.conf` (the list of Rex app settings that `scripts/rex-settings.sh` applies through Remote Control). Everything else about Rex — theme, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing `init.lua` run `rex config check`, then `rex config reload`; Rex does not watch the file.
+  - **rex**: `~/.config/rex/init.lua` (key bindings, key modes, custom actions), `~/.config/rex/app-settings.conf` (the list of Rex app settings that `scripts/rex-settings.sh` applies through Remote Control) and `~/.config/rex/auto-names.lua` (the event script that names sessions after their project; see Session and Tab Names). Everything else about Rex — theme, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing `init.lua` run `rex config check`, then `rex config reload`; Rex does not watch the file.
   - **shell**: `~/.config/shell/agent-env.sh`, the fish PATH policy written once in POSIX sh for the login shells that AI agents run commands in (Codex `bash -lc`, Claude Code `zsh -l`). Homebrew ahead of the system paths, bare names stay BSD (no gnubin), GNU tools by their `g`-prefix. Keep it in step with `config.fish`. See `AGENT-SHELLS.md`.
   - **bash**: `~/.bash_profile`, read by Codex's login bash. Sources `~/.profile` and the shared policy above; nothing else.
 
@@ -253,6 +254,11 @@ scripts/rex-settings.sh        # apply; prints the Remote Control reminder first
 If the app still refuses actions the script stops at once with the path to the setting.
 Theme, pane style and sidebar position have no entry in the list (no setting action); set those by hand if the user cares. `app-settings.conf` ends with the plist value each enum writes (`defaults read com.superlogical.rex <key>`), handy when a new setting is added.
 
+#### Session and Tab Names
+One session is one project and one tab is one worktree, so both are named for you:
+- **Session = project folder.** `rex/.config/rex/auto-names.lua` listens for `terminal.pwd_changed` in every session (`rex do … --all`); when a terminal's directory is under `~/Repositories/<project>/`, the session's label becomes `<project>`. A manual name is overwritten too — rename a session only to something that is not a project. The Quick Terminal's own session is left alone. `config.fish` starts the script in the background from the first interactive shell (one instance for the whole server, restarted by the next shell after a Rex server restart); stop it with `pkill -f 'rex do .*auto-names\.lua'`.
+- **Tab = git branch.** Rex shows the terminal title on tabs; `fish_title` (`fish/.config/fish/functions/fish_title.fish`) sets it to the branch of `$PWD` (`<branch>` with the Powerline glyph, the short commit when detached, the directory name outside a repository) and appends the running command while one runs. A program that sets its own title (pi, helix, lazygit) shows that instead while it runs.
+
 #### Agent Shells
 The login shell is fish, but Codex runs every tool command through `bash -lc` and Claude Code through `zsh -l`; pi's `bash -c` inherits the fish that launched it. `~/.bash_profile` and `~/.zprofile` both source `~/.config/shell/agent-env.sh` (stow package `shell`), so all three get the same PATH policy. After any PATH change in `config.fish`, mirror it there and verify:
 ```bash
@@ -317,7 +323,7 @@ The spec tool was installed in §2. Here is the workflow for each:
 There is no wrapper CLI: drive the spec tool's slash commands directly and keep each change in a worktree.
 
 1. `wt switch -c <name>` — a worktree for the change (path template in `worktrunk/.config/worktrunk/config.toml`).
-2. Optionally give the worktree its own Rex session: `rex new "<repo> · <name>" -c "$PWD"`. The sidebar lists sessions, and Rex restores them with full history after a restart.
+2. Optionally give the worktree its own Rex session: `rex new "<repo> · <name>" -c "$PWD"`. The sidebar lists sessions, and Rex restores them with full history after a restart. A session is named after its project automatically (see Session and Tab Names).
 3. Run the spec tool's commands (`/opsx:propose` … `/opsx:archive`, or the SpecKit equivalents) and commit as you go.
 4. Push, then `wt remove`; close the Rex session with `rex kill <session>` if you opened one.
 

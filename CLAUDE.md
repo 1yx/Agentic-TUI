@@ -39,6 +39,8 @@ Pane     → Tool                   (CLI: rex block; ⌘D right split, ⌘⇧D d
 
 There is no fixed layout: build one ad hoc with splits, or let the agent open tabs and panes through the Rex skill. Sessions are kept by the Rex Server; when the app or the server restarts, every session, tab and pane comes back, and programs resume when they support the Program Resume Protocol (Claude Code through the hook `rex skill setup` installs; Pi after 1.6.1) or a resume rule in `init.lua`.
 
+Names follow the same model: a session is named after the `~/Repositories/<project>` folder its terminals are in (`rex/.config/rex/auto-names.lua`, an event script `config.fish` keeps running), and a tab shows the git branch of its terminal (`fish_title`).
+
 ### Rex CLI Cheat Sheet
 
 ```bash
@@ -256,6 +258,8 @@ Interactions already defined in configuration files:
 | worktrunk Path | `worktrunk/.config/worktrunk/config.toml` | worktree path template |
 | Rex keys | `rex/.config/rex/init.lua` | tmux-style prefix keys on top of the Rex defaults |
 | Rex app settings | `rex/.config/rex/app-settings.conf` → `scripts/rex-settings.sh` | Font, Option → Alt, padding, toolbar, tab icons; applied through Remote Control because Rex keeps app settings in its own plist |
+| Session names | `rex/.config/rex/auto-names.lua` (started by `config.fish`) | A session is labeled after the `~/Repositories/<project>` folder its terminals cd into |
+| Tab names | `fish/.config/fish/functions/fish_title.fish` | The tab shows the git branch of its terminal (OSC title) |
 | Claude Code → Rex | `claude/.claude/settings.json` | SessionStart hook installed by `rex skill setup`; `Bash(rex:*)` allowed |
 | Agent shells | `shell/.config/shell/agent-env.sh`, `bash/.bash_profile`, `zsh/.zprofile` | Codex (`bash -lc`) and Claude Code (`zsh -l`) get fish's PATH policy; see AGENT-SHELLS.md |
 | Stow Deployment | dotfiles package | Unified management of symlinks in HOME |

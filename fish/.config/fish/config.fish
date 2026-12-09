@@ -65,3 +65,14 @@ end
 if not string match -q -- "$HOME/.local/npm-guard" $PATH
   set -gx PATH "$HOME/.local/npm-guard" $PATH
 end
+
+# Rex: name each session after the ~/Repositories project it is in
+# (rex/.config/rex/auto-names.lua, listening for terminal.pwd_changed in every session).
+# One instance serves the whole server: the pgrep guard keeps every new shell from starting
+# another, and the next shell restarts it after a Rex server restart.
+if status --is-interactive; and set -q REX_BLOCK; and command -v rex >/dev/null 2>&1
+    if not pgrep -f 'rex do .*auto-names\.lua' >/dev/null 2>&1
+        nohup rex do "$HOME/.config/rex/auto-names.lua" --all >/dev/null 2>&1 &
+        disown
+    end
+end
