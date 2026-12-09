@@ -6,7 +6,7 @@ Rule:
 
 - repo config wins over tool defaults
 - read `AGENTS.md` before changing shortcuts
-- in this setup, macOS `Option` is sent as `Alt` via Ghostty
+- in this setup, macOS `Option` is sent as `Alt` (Rex → Settings → Terminal → Keyboard → Option key)
 
 ## Global
 
@@ -26,45 +26,70 @@ Rule:
 | `Alt+F` | move forward by word |
 | `Alt+D` | delete next word |
 
-## cmux
+## Rex
+
+Rex defaults (only the ones worth knowing; the complete merged keymap is `rex keymap`). A line in `rex/.config/rex/init.lua` replaces the default on the same key.
 
 | Key | Meaning |
 |---|---|
-| `Cmd+N` | new workspace |
-| `Cmd+Shift+N` | new window |
-| `Cmd+D` | split right |
-| `Cmd+Shift+D` | split down |
-| `Cmd+T` | new surface/tab |
-| `Cmd+Shift+[` | previous tab |
-| `Cmd+Shift+]` | next tab |
-| `Cmd+1..8` | go to surface |
-| `Cmd+9` | last surface |
-| `Ctrl+1..8` | go to workspace |
-| `Ctrl+9` | last workspace |
-| `Cmd+[` | previous split |
-| `Cmd+]` | next split |
-| `Option+Cmd+Arrows` | move between panes |
-| `Cmd+Ctrl+Arrows` | resize pane |
-| `Cmd+Ctrl+=` | equalize panes |
-| `Cmd+Shift+P` | command palette |
-| `Cmd+W` | close surface |
+| `Shift+Cmd+P` | command palette (every action) |
+| `Cmd+,` / `Shift+Cmd+,` | settings / diagnostics |
+| `Shift+Cmd+N` / `Shift+Cmd+W` | new window / close window |
+| `Ctrl+Cmd+F` | toggle full screen |
+| `Cmd+N` / `Alt+Cmd+N` | new session / new session on a host |
+| `Cmd+P` | tree of sessions, tabs and panes |
+| `Cmd+R` | refresh the session list |
+| `Cmd+T` / `Alt+Cmd+W` | new tab / close tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | next tab / previous tab |
+| `Cmd+1..8` / `Cmd+9` | go to tab / last tab |
+| `Ctrl+Shift+Up` / `Ctrl+Shift+Down` | move tab left / right |
+| `Shift+Cmd+T` | reopen the last closed pane |
+| `Cmd+D` / `Shift+Cmd+D` | split pane right / down |
+| `Shift+Cmd+Left/Right/Up/Down` | split pane left / right / up / down |
+| `Cmd+Enter` | split along the longer side |
+| `Alt+Cmd+Arrows` | focus pane |
+| `Cmd+]` / `Cmd+[` | next pane / previous pane |
+| `Alt+Cmd+[` / `Alt+Cmd+]` | navigate back / forward |
+| `Alt+Shift+Cmd+Arrows` | move pane |
+| `Shift+Cmd+Enter` | zoom pane |
+| `Alt+Cmd+Enter` | float pane over the layout |
+| `Alt+Cmd+M` | minimize / show the floating window |
+| `Cmd+W` | close pane |
+| `Alt+Cmd+U` | mark tab unread / read |
+| `Cmd+/` / `Cmd+.` | sidebar / activity sidebar |
+| `Cmd+F` / `Cmd+G` / `Shift+Cmd+G` | find / next match / previous match |
+| `Cmd+Y` | Quick Look the links on screen |
+| `Shift+Cmd+C` | copy mode (keyboard selection) |
+| `Cmd+Up` / `Cmd+Down` | previous / next shell prompt |
+| `Cmd+Left` / `Cmd+Right` | start / end of input line |
+| `Alt+Left` / `Alt+Right` | move a word left / right |
+| `Cmd+Backspace` | clear the input line |
+| `Cmd+Home` / `Cmd+End` | scrollback top / bottom |
+| `Cmd+PageUp` / `Cmd+PageDown` | scroll a page up / down |
+| `Shift+Cmd+=` / `Cmd+-` / `Cmd+0` | font in / out / reset |
+| `Ctrl+Cmd+I` | insert a path |
 
-## Ghostty
+Custom (`rex/.config/rex/init.lua`) — tmux habits. Prefix `Ctrl+Space`: press `Ctrl+Space`, release, then the key; `Esc` cancels a sequence in progress.
 
 | Key | Meaning |
 |---|---|
-| `Cmd+,` | open config |
-| `Cmd+Shift+,` | reload config |
-| `Cmd+C` / `Cmd+V` | copy / paste |
-| `Cmd+=` `Cmd+-` `Cmd+0` | font in / out / reset |
-| `Cmd+N` | new window |
-| `Cmd+T` | new tab |
-| `Cmd+W` | close surface |
-| `Cmd+Shift+W` | close window |
-| `Cmd+Enter` | fullscreen |
-| `Cmd+Shift+P` | command palette |
-| `Cmd+F` | search |
-| `Esc` | end search |
+| `Cmd+K` | clear terminal (replaces Rex's session picker) |
+| `Shift+Cmd+K` | session picker |
+| `Ctrl+Space Ctrl+Space` | send `Ctrl+Space` to the program |
+| `Ctrl+Space R` | reload Rex config |
+| `Ctrl+Space Ctrl+R` | enter repeat-resize mode: `Shift+H/J/K/L` resize, `Enter` / `Esc` leave |
+| `Ctrl+Space Shift+H/J/K/L` | resize pane left / down / up / right |
+| `Ctrl+Alt+C` / `Ctrl+Alt+S` / `Ctrl+Alt+R` / `Ctrl+Alt+X` | new / switch / rename / close session |
+| `Ctrl+Alt+H` / `Ctrl+Alt+L` | previous / next session |
+| `Ctrl+Alt+1..9` | session picker |
+| `Ctrl+Shift+C` / `Ctrl+Shift+R` / `Ctrl+Shift+W` | new / rename / close tab |
+| `Ctrl+Shift+1..9` | go to tab 1..9 |
+| `Alt+Shift+H/J/K/L` | focus pane left / down / up / right |
+| `Alt+Shift+V` / `Alt+Shift+S` | split pane right / down |
+| `Alt+Shift+W` | close pane |
+| `Alt+Shift+F` | zoom pane |
+| `Alt+Shift+B` | move pane to a new tab |
+| `Alt+Shift+2` | session picker |
 
 ## Fish
 
@@ -438,8 +463,8 @@ Defaults worth remembering:
 
 ## Sources
 
-- local repo config under `fish/`, `helix/`, `yazi/`, `lazygit/`, `ghostty/`
-- local runtime output from `ghostty +list-keybinds --default` and `fish -c 'bind --preset'`
+- local repo config under `fish/`, `helix/`, `yazi/`, `lazygit/`, `rex/`
+- local runtime output from `rex keymap --json` and `fish -c 'bind --preset'`
 - Pi Agent local docs/runtime:
   `pi/.pi/agent/keybindings.json`
   `@earendil-works/pi-coding-agent/docs/keybindings.md`
@@ -449,4 +474,4 @@ Defaults worth remembering:
   https://docs.helix-editor.com/keymap.html
   https://yazi-rs.github.io/docs/configuration/keymap
   https://github.com/jesseduffield/lazygit/blob/master/README.md
-  https://cmux.com/ru/docs/concepts
+  https://www.superlogical.com/rex/docs/llms.txt

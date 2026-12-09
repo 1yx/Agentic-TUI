@@ -6,23 +6,23 @@ Agent-native dotfiles for a high-performance TUI development OS on macOS.
 
 This repo manages config for:
 
-- `cmux`
-- `ghostty`
+- `rex` (terminal + multiplexer; keybindings in `rex/.config/rex/init.lua`)
 - `fish`
+- `zsh`
 - `helix`
 - `yazi`
 - `lazygit`
-- `starship`
 - `git`
+- `starship`
 - `worktrunk`
-- `claude`
-- `gemini`
 - `uv`
-- `tmux`
-- `zsh`
-- `pi`
+- `claude` / `codex` / `gemini` / `pi`
+- `npm-guard`
 
-It uses GNU Stow. Each top-level directory is one stow package.
+It uses GNU Stow. Each top-level directory is one stow package; `packages.manifest` is the list.
+
+Rex replaces Ghostty, cmux and tmux. Those three are no longer managed here: their configs are
+plain files in `~` owned by the user (`~/.config/ghostty`, `~/.config/cmux`, `~/.tmux.conf`).
 
 ## Agent Setup Instructions
 
@@ -70,11 +70,14 @@ The agent **MUST** ask the user which spec tool they prefer:
   uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
   ```
 
-#### Install cmux
+#### Install Rex
+Rex is the terminal and the multiplexer. Install **Rex for Mac** from https://www.superlogical.com/rex/docs/installation (the app bundles the Rex Server and the `rex` CLI), then:
 ```bash
-brew tap manaflow-ai/cmux
-brew install --cask cmux
+rex skill setup    # installs the Rex agent skill and session hooks for Claude Code, Codex, Pi, ...
 ```
+Inside Rex terminals `rex` is on `PATH` through `REX_BIN_DIR`. To reach it from other shells, link it once: `sudo ln -s "$REX_BIN_DIR/rex" /usr/local/bin/rex`. Without `rex` on `PATH`, `install.sh` skips the `rex` package.
+
+Rex settings that the repo cannot manage (app state, `cmd+,`): Terminal → Keyboard → **Option key** must send Alt (every `alt+*` binding depends on it), Terminal → Typography (font), Themes → Import Theme (reads a Ghostty or iTerm color file).
 
 #### Install worktrunk
 ```
@@ -106,8 +109,6 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
 ### 3. Stow Deployment
 - **Pre-check & Backup**: Before symlinking, check if any of the following paths exist as real directories/files (not symlinks):
   ```
-  ~/.config/ghostty
-  ~/Library/Application Support/com.mitchellh.ghostty
   ~/.config/fish
   ~/.config/helix
   ~/.config/yazi
@@ -118,7 +119,6 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.config/git/config
   ~/.config/git/ignore
   ~/.config/worktrunk
-  ~/.config/cmux
   ~/.claude
   ~/Library/Application Support/Claude/claude_desktop_config.json
   ~/.gemini
@@ -127,20 +127,20 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   ~/.pi/agent/extensions
   ~/.local/npm-guard
   ```
+  Ghostty, cmux and tmux are no longer stow packages: their configs are plain files in `~`
+  (`~/.config/ghostty`, `~/.config/cmux`, `~/.tmux.conf`) owned by the user. Never back up,
+  delete or overwrite them.
   For each existing path, apply the following logic:
   1. **`.backup/` exists and is up-to-date**: The user already ran `backup_configs.sh`. Safe to delete the original and proceed.
   2. **`.backup/` exists but is stale**: Halt and alert the user — a previous backup exists but has diverged. Ask the user how to proceed (e.g., overwrite `.backup/`, or skip). After resolving, delete the original config paths that are real directories (not symlinks) so that Stow can create symlinks in their place.
   3. **No `.backup/` exists**: Run `bash backup_configs.sh` from the repo root to create backups in `.backup/`, then delete the original config paths that are real directories (not symlinks) so that Stow can create symlinks in their place.
 - **Config Merging**: After backing up, the agent MUST attempt to merge the user's existing configurations for **ALL tools** (e.g., Helix, Yazi, LazyGit, Git, Fish) into the corresponding files **within the cloned repository's directory** (not `~`). The merged configs live in the repo, then Stow creates symlinks from `~` to the repo during deployment.
 - **Conflict Resolution**: If a conflict arises during merging (e.g., conflicting keybinds or aliases), the agent MUST NOT make a silent choice. Instead, ask the user an open-ended question to determine the desired behavior for that specific tool's configuration.
-- **Keymap Generation**: After merging, the agent MUST regenerate `KEYMAP.md` based on the final merged configurations. During this process, perform a **collision check** across all tools (e.g., ensuring a Helix shortcut doesn't conflict with a global or cmux shortcut). If conflicts are found, notify the user and guide them through a resolution. To inspect each tool's keybindings during collision check:
+- **Keymap Generation**: After merging, the agent MUST regenerate `KEYMAP.md` based on the final merged configurations. During this process, perform a **collision check** across all tools (e.g., ensuring a Helix shortcut doesn't conflict with a global or Rex shortcut). If conflicts are found, notify the user and guide them through a resolution. To inspect each tool's keybindings during collision check:
 
   ```bash
-  # cmux（no CLI to print all shortcuts; see command palette ⌘⇧P and CLAUDE.md "cmux 原生快捷键"）
-  cmux --help
-
-  # Ghostty（view full active config including keybinds; fails if not installed）
-  ghostty +show-config
+  # Rex（merged keymap: Rex defaults + rex/.config/rex/init.lua; diagnostics must be empty）
+  rex keymap
 
   # Helix（CLI gives help/tutorial entry; full defaults via tutor / built-in help）
   hx --help
@@ -165,20 +165,21 @@ The agent MUST set the user's chosen `worktree-path` in the repo's `worktrunk/.c
   wt --help
   ```
 
-  Note: Project custom keybindings are primarily in `helix/.config/helix/config.toml` and `yazi/.config/yazi/keymap.toml`. Full default keymaps for cmux, Ghostty, Helix, Yazi, LazyGit are best viewed via in-app help/tutorial/command palette.
+  Note: Project custom keybindings are primarily in `helix/.config/helix/config.toml`, `yazi/.config/yazi/keymap.toml` and `rex/.config/rex/init.lua`. Full default keymaps for Helix, Yazi, LazyGit are best viewed via in-app help/tutorial; Rex's complete merged keymap is `rex keymap`.
 - **Deployment**: The package set is declared in `packages.manifest` (single source of truth — one record per package, TAB-separated: `<package> <gating-binary> <platform> <backup-paths>`). `install.sh` stows a package iff its `<platform>` matches the host OS **and** its `<gating-binary>` is installed (`command -v`). From the repo root:
   ```bash
   ./install.sh            # dry-run: shows which packages would be stowed/skipped on this host
   ./install.sh --apply    # perform the stows (per-package; a conflict is reported, not fatal)
   ./install.sh --check    # manifest hygiene: report orphan dirs / stale entries
   ```
-  If `--apply` reports conflicts on existing real config files, run `bash backup_configs.sh` first (see Pre-check & Backup above) to back them up into `.backup/` and clear the targets, then re-run `--apply`. Note: `tmux` and `zsh` are real stow packages too (they hold `~/.tmux.conf` and `~/.zprofile`) and are included in the manifest.
+  If `--apply` reports conflicts on existing real config files, run `bash backup_configs.sh` first (see Pre-check & Backup above) to back them up into `.backup/` and clear the targets, then re-run `--apply`. Note: `zsh` is a real stow package too (it holds `~/.zprofile`) and is included in the manifest.
 
   **Package-specific notes**:
   - **fish**: `fish_variables` is auto-modified by Fish at runtime (`set -U`). It is NOT tracked in the stow package. The fish package uses file-level symlinks for `config.fish` and `functions/*.fish`, while `fish_variables` remains a standalone local file in `~/.config/fish/`.
   - **claude**: Manages `settings.json`, `keybindings.json`, `hooks/`, `commands/`, and `skills/` via stow. Runtime data (`sessions/`, `history.jsonl`, `cache/`, etc.) is not tracked.
   - **pi**: Manages `keybindings.json`, `AGENTS.md`, and `extensions/` (custom extensions like `deny-commands.ts`) via stow. The rest of `~/.pi/agent/` (sessions, cache, runtime state) is not tracked.
   - **npm-guard**: PATH shim (`~/.local/npm-guard/npm`) that intercepts `npm` in non-interactive/agent shells and tells the caller to use `pnpm` instead. The shim dir is prepended at the end of fish `config.fish` (after fnm init) so it wins PATH lookup. Interactive fish keeps its own function-level guard (`fish/.config/fish/functions/npm.fish`); both layers share the escape hatch `NPM_ALLOW=1 npm ...` (`command npm` no longer escapes — it resolves through PATH into the shim). Gated on `pnpm` being installed.
+  - **rex**: Manages `~/.config/rex/init.lua` only (key bindings, key modes, custom actions). Everything else about Rex — theme, font, Option-key behavior, notifications, remote hosts — is app state in Settings (`cmd+,`) and is deliberately not stowed. After editing the file run `rex config check`, then `rex config reload`; Rex does not watch the file.
 
 ### 4. Post-setup & Initialization
 
@@ -267,7 +268,7 @@ Config at `~/.claude-code-router/config.json`. Supports per-task-type model rout
 **Default Permissions**
 
 This repo pre-configures Claude Code permissions in `claude/.claude/settings.json` (symlinked to `~/.claude/settings.json`). The agent **MUST** ask the user to review these permissions and adjust to their comfort level. Key points:
-- Auto-allowed: `git`, `pnpm`, `bun`, `node`, `npx`, `uv`, `openspec`, `specify`, `cmux`, read-only filesystem commands, `WebSearch`/`WebFetch`, MCP tools.
+- Auto-allowed: `git`, `pnpm`, `bun`, `node`, `npx`, `uv`, `openspec`, `specify`, `rex`, read-only filesystem commands, `WebSearch`/`WebFetch`, MCP tools.
 - Always denied (requires human confirmation): `git push`, `npm`.
 - To modify: edit `permissions.allow` or `permissions.deny` arrays in `claude/.claude/settings.json`.
 
@@ -285,41 +286,23 @@ The spec tool was installed in §2. Here is the workflow for each:
 
 **SpecKit** workflow uses Claude Code skills (slash commands): `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement`. Initialize with `specify init <project_name>`. Spec artifacts are stored in `.spe-kit/` directory. Configuration at `.spe-kit/constitution.md`.
 
-#### Dev Workflow Summary
-The repo provides a unified 5-step `dev` workflow that maps to both OpenSpec and SpecKit:
+#### Change Lifecycle (worktrunk + Rex)
+There is no wrapper CLI: drive the spec tool's slash commands directly and keep each change in a worktree.
 
-| Step | Command | OpenSpec | SpecKit |
-|------|---------|----------|---------|
-| 1. init | `dev init` | `openspec init` | `specify init` |
-| 2. specify | `dev specify <name>` | `/opsx:explore` → `/opsx:propose` | `specify specify` → `clarify` |
-| 3. plan | `dev plan` | (already in propose) → review-doc | `specify plan` → `tasks` → review-doc |
-| 4. implement | `dev implement` | `/opsx:apply` → review-code → commit | `specify implement` → review-code → commit |
-| 5. archive | `dev archive` | `/opsx:archive` → push → close → remove | push → close → remove |
+1. `wt switch -c <name>` — a worktree for the change (path template in `worktrunk/.config/worktrunk/config.toml`).
+2. Optionally give the worktree its own Rex session: `rex new "<repo> · <name>" -c "$PWD"`. The sidebar lists sessions, and Rex restores them with full history after a restart.
+3. Run the spec tool's commands (`/opsx:propose` … `/opsx:archive`, or the SpecKit equivalents) and commit as you go.
+4. Push, then `wt remove`; close the Rex session with `rex kill <session>` if you opened one.
 
-Flow:
-```
-dev init              ← Step 1: spec tool init + 3-pane layout
-dev specify <name>    ← Step 2: wt new + layout + explore + proposal
-dev plan              ← Step 3: plan + tasks + review-doc + commit
-dev implement         ← Step 4: apply + review-code + commit
-dev archive           ← Step 5: archive + push + close workspace + remove worktree
-```
-
-Key behaviors:
-- **`dev specify`** creates a worktree (`wt switch -c`) and initializes the 3-pane layout.
-- **`dev plan`** generates technical plan, then runs `review-doc` (AI reviews spec documents) and commits.
-- **`dev implement`** applies changes, then runs `review-code` (AI reviews code diff) and commits.
-- **`dev archive`** pushes to remote, closes the cmux workspace, and removes the worktree (`wt remove`).
-- Commits happen after `review-doc` (step 3) and `review-code` (step 4), but push only happens in `archive` (step 5).
-
-The `dev` commands use `cld` for AI prompts. The agent **MUST** advise the user that these are templates and should be modified in `fish/.config/fish/functions/` to match their specific team or project requirements.
+Agents working inside Rex terminals use the Rex skill installed by `rex skill setup` (`rex split`, `rex run`, `rex capture`, `rex send`; the current guide is `rex __internal skill`). Claude Code and Pi report their status to Rex automatically (tab dots, Dock badge, system notifications) — no manual progress reporting, no notify hook.
 
 ### 5. Smoke Tests
 Run the following commands from the project root to verify each tool's configuration:
 
 ```bash
-# Ghostty（built-in show-config; will fail if ghostty is not installed）
-ghostty +show-config --default --docs >/dev/null
+# Rex（config check must exit 0 with no error or warning lines; keymap diagnostics must be empty）
+REX_CONFIG="$(pwd)/rex/.config/rex/init.lua" rex config check
+rex keymap --json | jq -e '.diagnostics | length == 0' >/dev/null
 
 # Stow（confirm command is available）
 stow --version
@@ -352,10 +335,9 @@ XDG_CONFIG_HOME="$(pwd)/worktrunk/.config" wt config show >/dev/null
 # Git（parse project-local git config）
 git config --file "$(pwd)/git/.config/git/config" --list >/dev/null
 
-# Claude settings / hooks / keybindings
+# Claude settings / keybindings
 jq empty claude/.claude/settings.json
 jq empty claude/.claude/keybindings.json
-bash -n claude/.claude/hooks/cmux-notify.sh
 
 # uv（confirm available and verify config loads）
 uv --version
@@ -376,12 +358,12 @@ Notes:
 
 ### 6. Launch & Explore
 Setup is complete. The agent **MUST** now guide the user to:
-1. Open the **cmux** app.
+1. Open **Rex**.
 2. `cd` into this project directory.
-3. Start a Claude session inside cmux using `dev *` or `cld *` or `claude`.
-4. Ask Claude about any tool's shortcuts, keybindings, or configuration details (e.g. "show me helix keymap", "what does ⌘D do in cmux", "explain the dev workflow").
+3. Start a Claude session inside Rex using `cld *` or `claude`.
+4. Ask Claude about any tool's shortcuts, keybindings, or configuration details (e.g. "show me helix keymap", "what does ⌘D do in Rex", "explain the change lifecycle").
 5. Request modifications to fit the user's own preferences — Claude will edit the stow packages and restow as needed.
 6. Before pushing to a remote repository, remind the user to protect sensitive data (API keys, tokens, secrets). Prefer keeping secrets **outside the repo** (see how git identity lives in `~/.gitconfig`, a real file at `$HOME` that cannot be committed, in Git Identity Setup above). For secrets that must live in a tracked file, fall back to `git update-index --skip-worktree <file>` to prevent accidental commits.
 
 #### Keymap & Shortcut Viewing
-Remind the user that `KEYMAP.md` in the project root is the single-page cheatsheet for all tool keybindings and custom overrides. If the user has any questions about shortcuts or keybindings (e.g. "what does ⌘D do in cmux", "show me helix keymap"), they can ask the agent at any time.
+Remind the user that `KEYMAP.md` in the project root is the single-page cheatsheet for all tool keybindings and custom overrides. If the user has any questions about shortcuts or keybindings (e.g. "what does ⌘D do in Rex", "show me helix keymap"), they can ask the agent at any time.

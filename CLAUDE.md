@@ -4,9 +4,11 @@
 
 ## Stow Packages
 
-This repository is managed using GNU Stow. Each top-level directory is a stow package:
+This repository is managed using GNU Stow. Each top-level directory is one stow package:
 
-`ghostty` `helix` `yazi` `fish` `zsh` `starship` `lazygit` `git` `worktrunk` `cmux` `tmux` `uv` `claude` `gemini`
+`claude` `codex` `fish` `gemini` `git` `helix` `lazygit` `npm-guard` `pi` `rex` `starship` `uv` `worktrunk` `yazi` `zsh`
+
+`packages.manifest` is the authoritative list (package, gating binary, platform, backup paths). Ghostty, cmux and tmux are not managed: their configs are plain files in `~` owned by the user.
 
 After modifying any package, restow the corresponding package:
 ```bash
@@ -17,94 +19,64 @@ Detailed deployment process and directory structure can be found in `AGENTS.md`.
 
 ---
 
-## Hierarchical Mapping (cmux concepts → Semantics)
+## Hierarchical Mapping (Rex concepts → Semantics)
+
+Rex is both the terminal and the multiplexer. Its CLI (`rex`) uses different words from its UI for the layers below the window; both are given.
 
 ```
-Window    → Project (macOS window, ⌘⇧N to create; each window has an independent sidebar and workspace)
-Workspace → Git Worktree / Branch (Sidebar tab, independent pane layout)
-Pane      → Task Partition (⌘D right split / ⌘⇧D down split, ⌥⌘+arrow keys to navigate)
-Surface   → Tool Tab (⌘T to create, ⌘[ / ⌘] / ⌘1-9 to navigate; each surface has an independent terminal session)
+Window   → Project                (macOS window, ⌘⇧N)
+Session  → Git Worktree / Branch  (sidebar entry; survives restarts with full history)
+Tab      → Task Zone              (CLI: rex window; ⌘T to create, ⌘1-9 / ⌃Tab to navigate)
+Pane     → Tool                   (CLI: rex block; ⌘D right split, ⌘⇧D down split, ⌥⌘+arrows to focus)
 ```
 
-### Mapping Examples
+| Rex concept | CLI term | Semantics | Example |
+|-------------|----------|-----------|---------|
+| Window | — | Project | `myapp` |
+| Session | `rex session` | worktree / branch | `myapp · main`, `myapp · feat/auth` |
+| Tab | `rex window` | task zone | editor / agent / files |
+| Pane | `rex block` | one tool | `claude`, `hx`, `yazi`, `lazygit` |
 
-| cmux Concept | Semantics         | Example                                 |
-|--------------|-------------------|-----------------------------------------|
-| Window       | Project           | myapp                                   |
-| Workspace    | worktree / branch | myapp · main, myapp · feat/auth         |
-| Pane         | Task Partition    | editor / agent / files                  |
-| Surface      | Tool Tab          | agent pane: [claude] [test] [build]     |
+There is no fixed layout: build one ad hoc with splits, or let the agent open tabs and panes through the Rex skill. Sessions are kept by the Rex Server; when the app or the server restarts, every session, tab and pane comes back, and programs resume when they support the Program Resume Protocol (Claude Code through the hook `rex skill setup` installs; Pi after 1.6.1) or a resume rule in `init.lua`.
 
-### cmux CLI Command Cheat Sheet
+### Rex CLI Cheat Sheet
 
 ```bash
-# Workspace Management
-cmux list-workspaces [--json]
-cmux new-workspace                              # Create workspace
-cmux select-workspace --workspace <id>           # Switch workspace
-cmux current-workspace                           # Current workspace
-cmux close-workspace --workspace <id>            # Close workspace
+# Config
+rex config check                 # validate ~/.config/rex/init.lua without applying it
+rex config reload                # apply init.lua (Rex does not watch the file)
+rex keymap                       # what each key does: Rex defaults + init.lua
 
-# Pane / Surface / Split
-cmux list-panes                                  # List panes
-cmux list-pane-surfaces --pane <id>              # List surfaces within a pane
-cmux new-split right|down                        # Split pane
-cmux rename-tab --surface <id> <name>            # Rename surface tab
-cmux focus-pane --pane <id>                      # Focus pane
+# Sessions (REX_BLOCK identifies the pane you run this from; commands default to your session)
+rex ls                           # list sessions
+rex new NAME -c DIR --json       # new session with one tab; returns .session_id and .block_ids
+rex session rename NAME
+rex kill SESSION                 # close a session and everything in it
 
-# Status / Notifications
-cmux set-status <key> <status> --icon <icon> --color <hex>
-cmux clear-status <key>
-cmux list-status
-cmux set-progress <0.0-1.0> --label <label>
-cmux clear-progress
-cmux notify --title <title> --body <body> --subtitle <subtitle>
+# Tabs and panes
+rex window new NAME -c DIR -- CMD                 # new tab running CMD (omit -- CMD for a shell)
+rex split -b BLOCK --split=right --ratio 35 --label NAME --focus=false --json -- CMD
+rex run -c DIR --label NAME --keep-open -- CMD    # new tab; keep the output after CMD exits
+rex focus TAB; rex window rename TAB NAME; rex zoom BLOCK --on|--off
+rex move BLOCK right OTHER --ratio 30; rex swap A B
+
+# Inspect and drive
+rex capture -b BLOCK --trim                        # screen + scrollback
+rex send -b BLOCK 'cmd'; rex send-key -b BLOCK enter
+rex block call -b BLOCK process                    # is the program running, last exit status
+rex wait BLOCK --for 30s
+
+# Apps (client actions; Remote Control must be on in Settings → General)
+rex client ls; rex -C CLIENT do session.select session_id=SESSION
 ```
+
+The Rex skill installed by `rex skill setup` carries the authoritative, version-matched guide: `rex __internal skill`.
 
 ---
 
-## Standard Layout (3-Pane Asymmetric)
-
-Each workspace uses a fixed 3-pane layout:
-
-```
-┌──────────────────────────┬──────────────┐
-│                          │  claude      │
-│       Helix              │  (AI Agent)  │
-│       (code)             │              │
-│                          ├──────────────┤
-│                          │ Yazi/LazyGit │
-│                          │ (files/git)  │
-└──────────────────────────┴──────────────┘
-```
-
-### Responsibility Zones
-
-| Pane   | Tool         | Responsibility                  |
-|--------|--------------|---------------------------------|
-| Left   | Helix        | Sole code editing entry point   |
-| Top R  | claude       | Sole AI interface               |
-| Bot R  | Yazi/LazyGit | File management + Version control|
-
-All operations must pass through one of these three panes.
-Pane ratios are adjusted via cmux drag-and-drop and saved, not hardcoded in scripts.
-
----
-
-## Command System (dev CLI + Spec Tool)
-
-### Command Set
+## Command System (Spec Tools)
 
 ```bash
-# Environment Management (dev CLI / fish function)
-dev init             # Initialize project: cmux window + default workspace + layout
-dev wt new <name>    # Create worktree + workspace + layout (worktrunk + cmux integration)
-dev wt go <name>     # Switch to specific workspace
-dev wt finish        # Teardown: push, notify, close workspace, remove worktree
-dev ai loop          # AI coding loop: claude analysis → generation → review diff
-dev ai commit        # AI generated conventional commit message (with manual confirmation)
-dev ai review        # AI review of current branch code (bugs/performance/readability)
-
 # Specification-Driven Development — OpenSpec (Claude Code skills)
 /opsx:propose "desc" # Planning: generate proposal → specs → design → tasks
 /opsx:continue       # Progressive planning for each artifact
@@ -120,33 +92,29 @@ dev ai review        # AI review of current branch code (bugs/performance/readab
 /speckit.implement   # Execution: implement according to task list
 ```
 
-### Relationship between Spec Tool and dev CLI
+### Change Lifecycle
+
+There is no wrapper CLI around the spec tools; their slash commands and `wt` are used directly.
 
 ```
-dev wt new <branch>          ← Create isolated environment
-    ↓
+wt switch -c <branch>          ← isolated worktree (worktrunk)
+    ↓                            (optionally: rex new "<repo> · <branch>" -c "$PWD")
   ┌─ OpenSpec ──────────────┐  ┌─ SpecKit ───────────────────┐
   │ /opsx:propose "desc"     │  │ /speckit.specify → clarify  │
   │ proposal → specs         │  │ constitution → Requirements  │
   │ → design → tasks         │  │ → /speckit.plan → tasks     │
-  └──────────────────────────┘  └─────────────────────────────┘
+  └──────────────────────────┘  └────────────────────────────┘
     ↓
   ┌─ OpenSpec ─┐  ┌─ SpecKit ──────────────┐
   │ /opsx:apply│  │ /speckit.implement      │
-  └────────────┘  └─────────────────────────┘
-    ↓                          (Agent automatically reports status via cmux hooks)
-dev ai loop                  ← Coding loop: claude analysis → patch → Helix refinement
-    ↓
-dev ai commit                ← AI generates commit message → manual confirmation → commit
-    ↓
-dev ai review                ← AI reviews current branch
-    ↓
+  └────────────┘  └────────────────────────┘
+    ↓                          (commits as you go; Claude Code reports status to Rex)
   ┌─ OpenSpec ──────┐  ┌─ SpecKit ──────────────┐
-  │ /opsx:archive   │  │ (Direct commit + push)  │
+  │ /opsx:archive   │  │ (direct commit + push)  │
   │ specs merged    │  └────────────────────────┘
   └──────────────────┘
     ↓
-dev wt finish                ← Push + close workspace + remove worktree
+git push  →  wt remove  →  rex kill <session> (if one was opened)
 ```
 
 ### OpenSpec Directory Structure
@@ -172,26 +140,26 @@ specs/                       # Source of truth for system behavior, merged from 
 schema: spec-driven
 
 context: |
-  Agentic-TUI: cmux + Helix + claude + Yazi + LazyGit + Fish + Starship + Stow
-  Hierarchy: Window(Project) → Workspace(worktree/branch) → Pane(Task Zone) → Surface(Tool Tab)
-  Layout: 3-pane asymmetric (Left Helix 65%, Top-Right claude, Bottom-Right Yazi/LazyGit)
+  Agentic-TUI: Rex + Helix + claude + Yazi + LazyGit + Fish + Starship + Stow
+  Hierarchy: Window(Project) → Session(worktree/branch) → Tab(Task Zone) → Pane(Tool)
+  Layout: ad hoc (Rex splits); no fixed layout
   Worktree Management: worktrunk (wt switch/remove/merge)
-  Status Reporting: cmux set-progress / set-status / notify
+  Status Reporting: Rex Program Activity (automatic; installed by `rex skill setup`)
   Editor: Helix, Version Control: LazyGit, File Manager: Yazi, Shell: Fish
 
 rules:
   proposal:
-    - Evaluate impact on existing cmux workspace layout
-    - Specify which panes and tools are involved
+    - Evaluate impact on the existing Rex sessions and tabs
+    - Specify which tools are involved
   specs:
     - Use Given/When/Then format for scenarios
     - Distinguish between human operations and Agent automatic operations
   design:
     - List fish functions / config files requiring modification
-    - Reference actual cmux CLI API commands if involved
+    - Reference actual `rex` CLI commands if involved
   tasks:
     - Each task should not exceed 2 hours
-    - Annotate which pane each task is executed in (editor / agent / files)
+    - Annotate which tool executes each task (editor / agent / files)
 ```
 
 ### SpecKit Directory Structure
@@ -205,97 +173,28 @@ rules:
   tasks.md                   # Task checklist
 ```
 
-### Layout Initialization: `dev-layout-init`
-
-```fish
-# ~/.config/fish/functions/dev-layout-init.fish
-function dev-layout-init
-    set -l first_pane (cmux list-panes | string match -r -g '.*(pane:[0-9]+).*' | head -1)
-    set -l file_surface (cmux list-pane-surfaces --pane $first_pane | string match -r -g '.*(surface:[0-9]+).*' | head -1)
-    cmux rename-tab --surface $file_surface file
-
-    set -l editor_surface (cmux new-split right | string match -r -g '.*(surface:[0-9]+).*')
-    cmux rename-tab --surface $editor_surface editor
-
-    set -l agent_surface (cmux new-split down | string match -r -g '.*(surface:[0-9]+).*')
-    cmux rename-tab --surface $agent_surface agent
-
-    cmux focus-pane --pane $first_pane
-    echo "3-pane layout created. Please manually start tools in each pane."
-end
-```
-
-### SOP Full Lifecycle (5 Steps)
-
-```
-dev init                            [agent pane] Step 1: spec tool init + 3-pane layout
-    ↓
-dev specify <name>                  [agent pane] Step 2: wt new + layout + explore + proposal
-    ↓                            (OpenSpec: /opsx:explore → /opsx:propose)
-    ↓                            (SpecKit: specify specify → clarify)
-dev plan                            [agent pane] Step 3: plan + tasks + review-doc + commit
-    ↓                            (AI review spec docs → commit, no push)
-dev implement                       [agent pane] Step 4: apply + review-code + commit
-    ↓                            (AI review code diff → commit, no push)
-    ↓                            (OpenSpec: /opsx:apply)
-    ↓                            (SpecKit: specify implement)
-dev archive                         [agent pane] Step 5: archive + push + close + remove
-                                 (OpenSpec: /opsx:archive → push → close workspace → wt remove)
-                                 (SpecKit: push → close workspace → wt remove)
-```
-
-> **Note**: Commits occur at Step 3 (post review-doc) and Step 4 (post review-code), but push only happens at Step 5 (archive).
-
 ---
 
-## cmux hooks — Claude Behavior Rules
+## Rex — Claude Behavior Rules
 
-Report status via cmux automatically during task execution. All command names verified against cmux API.
-
-When starting a sub-task:
-```bash
-cmux set-progress 0.3 --label "Analyzing code..."
-cmux set-status "task" "Analyzing code" --icon "hammer"
-```
-
-When code modification is complete:
-```bash
-cmux set-progress 0.7 --label "Modification complete, awaiting review"
-cmux set-status "task" "Modification complete" --icon "pencil"
-```
-
-When finished:
-```bash
-cmux set-progress 1.0 --label "Complete"
-cmux set-status "task" "done" --icon "checkmark.circle" --color "#00CC66"
-cmux notify --title "claude" --body "Task complete, please review"
-```
-
-When executing openspec commands, sync the workspace stage:
-```bash
-# /opsx:propose
-cmux set-status stage plan --icon list.clipboard
-# /opsx:apply
-cmux set-status stage implement --icon hammer
-# /opsx:archive
-cmux set-status stage archive --icon archivebox
-```
-
-> **Note**: cmux does not have a `new-surface` CLI command. If the Agent needs parallel sub-tasks, use ⌘T (manually) to create a new surface within a pane or execute sequentially in the current surface.
+- The Rex skill is installed (`rex skill setup`, also Settings → Integrations → Coding Agents). Use the `rex` CLI to open tabs, split panes, read a terminal (`rex capture`) and send input. Never script the app's interface or talk to the server socket directly.
+- Status reporting is automatic: Claude Code and Pi report working / blocked / done through the hook Rex installed; tabs show dots, the Dock icon badges, macOS notifications fire. Do not add manual progress or notify hooks.
+- Session restore is Rex's job. Do not restart the Rex server or kill sessions unless asked, and never close the session you are running in without telling the user first.
+- Rename a session only when asked (`rex session rename`).
+- `~/.config/rex/init.lua` is stow-managed from `rex/.config/rex/init.lua`: edit the repo file, run `rex config check`, then `rex config reload`. A line that fails validation is skipped; a Lua syntax error keeps the previous good load.
 
 ---
 
 ## Status Perception Mechanism
 
-### Dual-Layer Perception: cmux Macro + Starship Micro
+### Dual-Layer Perception: Rex Macro + Starship Micro
 
 ```
                     ┌─────────────────────────────────┐
-                    │       cmux sidebar (Macro)        │
-                    │  · Workspace list / Notifications │
-                    │  · Agent progress bar 0.0 → 1.0   │
-                    │  · Status pills (Task + Icon)     │
-                    │  · System notifications           │
+                    │        Rex sidebar (Macro)        │
+                    │  · Sessions and tabs              │
+                    │  · Activity dots / unread marks    │
+                    │  · Dock badge, notifications      │
                     └─────────────────────────────────┘
                               ↕ Complementary
                     ┌─────────────────────────────────┐
@@ -307,30 +206,31 @@ cmux set-status stage archive --icon archivebox
                     └─────────────────────────────────┘
 ```
 
-Perceive context via the prompt without switching panes; perceive global progress via the sidebar without switching workspaces.
-
-### cmux Sidebar + Notifications
+Perceive context via the prompt without switching panes; perceive global activity via the sidebar (`Cmd+/`) and the activity sidebar (`Cmd+.`) without switching sessions.
 
 | Mechanism | Description |
 |-----------|-------------|
-| Sidebar Workspace Tab | Shows workspace list, current workspace highlighted |
-| Notification Ring | Blue ring on workspace tab when task is complete |
-| Progress Bar | Agent reports 0.0 → 1.0 via `cmux set-progress` |
-| Status Pill | Agent shows current sub-task and icon via `cmux set-status` |
-| System Notification | `cmux notify` triggers macOS Notification Center |
+| Program Activity | Programs report working / blocked / error / done; tabs show dots and progress pies (Settings → Notifications → Program Activity) |
+| Unread marks | `Alt+Cmd+U` marks a tab unread for later; blocked tabs animate |
+| Notifications | macOS notification when a program reports while Rex is in the background; the Dock badge counts unseen tabs |
+| Titles | Tabs are named after the running program and its directory (Settings → Terminal → Titles → Prefer generated titles) |
 
-### Native cmux Shortcuts
+### Rex Shortcuts
+
+The defaults worth knowing; the full merged keymap is `rex keymap`, the cheatsheet is `KEYMAP.md`.
 
 ```
-⌘⇧N         New Window
-⌘D          Split pane right
-⌘⇧D         Split pane down
-⌥⌘ + Arrows  Navigate between panes
-⌘T          New surface (tab within pane)
-⌘[ / ⌘]     Switch between surfaces
-⌘1-⌘9       Switch surface by tab number
-⌃1-⌃9       Switch workspace by tab number
-⌘⇧P         Command Palette (Search all actions)
+⇧⌘P          Command Palette (search every action)
+⌘,           Settings
+⌘N / ⇧⌘K     New session / session picker (custom)
+⌘T           New tab; ⌃Tab / ⇧⌘[ ] switch; ⌘1-9 go to tab
+⌘D / ⇧⌘D     Split pane right / down
+⌥⌘ + Arrows   Focus pane;  ⌥⇧⌘ + Arrows move pane
+⇧⌘Enter      Zoom pane;  ⌥⌘Enter float pane
+⇧⌘T          Reopen the last closed pane
+⇧⌘C          Copy mode (keyboard selection)
+⌘K           Clear terminal (custom; replaces the session picker)
+Ctrl+Space    tmux-style prefix (custom, see rex/.config/rex/init.lua)
 ```
 
 ---
@@ -339,7 +239,7 @@ Perceive context via the prompt without switching panes; perceive global progres
 
 ### User Habits: Emacs-Style Cursor Control
 
-Ctrl+A/E/B/F/N/P work across the stack without conflict. Helix insert mode is configured in `helix/.config/helix/config.toml`. Fish / claude / cmux / Yazi / LazyGit support these natively or do not use these combinations.
+Ctrl+A/E/B/F/N/P work across the stack without conflict. Helix insert mode is configured in `helix/.config/helix/config.toml`. Fish / claude / Rex / Yazi / LazyGit support these natively or do not use these combinations.
 
 ### Integration Key Points
 
@@ -352,26 +252,26 @@ Interactions already defined in configuration files:
 | LazyGit → Helix | `lazygit/.config/lazygit/config.yml` | Press `e` to open diff in Helix |
 | Fish Environment | `fish/.config/fish/config.fish` | EDITOR/GIT_EDITOR/VISUAL all point to hx |
 | Starship prompt | `starship/.config/starship.toml` | git branch + dirty flag + language env |
-| worktrunk Path | `worktrunk/.config/worktrunk/config.toml` | `../<project>-<branch>` template |
+| worktrunk Path | `worktrunk/.config/worktrunk/config.toml` | worktree path template |
+| Rex keys | `rex/.config/rex/init.lua` | tmux-style prefix keys on top of the Rex defaults |
+| Claude Code → Rex | `claude/.claude/settings.json` | SessionStart hook installed by `rex skill setup`; `Bash(rex:*)` allowed |
 | Stow Deployment | dotfiles package | Unified management of symlinks in HOME |
 
 ---
 
 ## Parallel Development
 
-Leverage worktrunk + cmux workspace + OpenSpec for multi-threaded development:
+Leverage worktrunk + Rex sessions + OpenSpec for multi-threaded development:
 
 ```bash
-# Open 3 worktrees simultaneously, each auto-creating cmux workspace + 3-pane layout
-dev wt new feature/login
-dev wt new feature/payment
-dev wt new fix/api-crash
+# One worktree (and optionally one Rex session) per change
+wt switch -c feature/login;      rex new "myapp · feature/login" -c "$PWD"
+wt switch -c feature/payment;    rex new "myapp · feature/payment" -c "$PWD"
 
-# Run OpenSpec processes independently in each workspace's agent pane
-# workspace 1: /opsx:propose "Implement login system"
-# workspace 2: /opsx:propose "Implement payment module"
-# workspace 3: /opsx:propose "Fix API crash"
+# Run the spec tools independently in each session's agent pane
+# session 1: /opsx:propose "Implement login system"
+# session 2: /opsx:propose "Implement payment module"
 
-# Each agent executes /opsx:apply independently, reporting progress via cmux hooks.
-# You only monitor the sidebar notification rings and switch to review when done.
+# Each agent executes /opsx:apply independently; Claude Code reports progress to Rex.
+# Watch the activity sidebar (Cmd+.) and switch to review when a tab is done.
 ```

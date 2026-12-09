@@ -19,7 +19,7 @@ When an Agent is instructed to perform a "One-shot Setup", it MUST execute these
 - Verify macOS (`Darwin`) and `brew`.
 - Install core toolchain: `brew install stow helix yazi lazygit fish starship fd uv`.
 - Install GNU toolchain: `brew install coreutils gnu-sed gawk findutils gnu-tar grep gnu-which gnu-indent gnu-getopt`.
-- Install `cmux`: `brew tap manaflow-ai/cmux && brew install --cask cmux`.
+- Install **Rex for Mac** from https://www.superlogical.com/rex/docs/installation (terminal + multiplexer, bundles the Rex Server and the `rex` CLI), then run `rex skill setup`.
 - Install `worktrunk`: `brew install worktrunk && wt config shell install`.
 - **Fish Default**: Set Fish as default shell and ensure `brew shellenv` is in `fish/.config/fish/config.fish`.
 
@@ -37,11 +37,12 @@ When an Agent is instructed to perform a "One-shot Setup", it MUST execute these
 - **SpecKit Init**: Run `specify init (basename (pwd))` in the repository root.
 - **Git Identity**: Write real identity (name/email/signingkey/proxy/editor) into `~/.gitconfig` — it overrides the stowed `~/.config/git/config` per-key (see `AGENTS.md` §4 load order). No `skip-worktree` needed; `~/.gitconfig` lives outside the repo.
 - **Keymap**: Generate `KEYMAP.md` based on current repo configs.
+- **Rex settings** (app state, not stowed): Settings → Terminal → Keyboard → **Option key** = send Alt; import the theme and set the font if the user has preferences.
 
 ### 5. Validation (Smoke Tests)
 - Run all smoke tests defined in `AGENTS.md` §5.
 - If deployment fails due to existing real config files, re-run `bash backup_configs.sh`, clear the conflicting real paths as described in `AGENTS.md` §3, then retry `./install.sh --apply` once before reporting the error.
 
 ### 6. Completion
-- Notify the user via `cmux notify` (if available) or standard output: 
-  > "One-shot setup complete! Using SpecKit, Sibling Worktrees, and cld.fish. Open **cmux** to begin."
+- Notify the user via standard output: 
+  > "One-shot setup complete! Using SpecKit, Sibling Worktrees, and cld.fish. Open **Rex** to begin."

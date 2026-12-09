@@ -11,27 +11,18 @@ Config managed via GNU Stow, designed for **parallel AI agent execution** and fr
 
 ---
 
-<!--
-## 📸 Preview
+## Architecture (Rex)
 
-TODO: Add an HD screenshot of the 3-pane layout (Helix | Claude | Yazi/LazyGit)
-![Agentic-TUI Preview](./screenshot_placeholder.png)
--->
+Rex is both the terminal and the multiplexer. Its CLI (`rex`) uses its own words for the UI layers:
 
-## Architecture (cmux)
+| Layer (UI) | CLI term | Mapping | Example |
+|-------|---------|---------|---------|
+| **Window** | — | Project | `myapp` |
+| **Session** | `rex session` | Git Worktree / Branch (sidebar entry; restored with full history after a restart) | `myapp · feat/auth` |
+| **Tab** | `rex window` | Task Zone | editor / agent / files |
+| **Pane** | `rex block` | One Tool | `[claude] [helix] [lazygit]` |
 
-The diagram below shows the hierarchical structure provided by the **cmux** app:
-
-![cmux Hierarchy](./cmux_hierarchy.svg)
-
-| Layer | Mapping | Example |
-|-------|---------|---------|
-| **Window** | Project | `myapp` |
-| **Workspace** | Git Worktree / Branch | `myapp · feat/auth` |
-| **Pane** | Task Zone | editor / agent / files |
-| **Surface** | Tool Tab | `[claude] [helix] [lazygit]` |
-
-Each workspace uses a fixed 3-pane layout: **Helix** (editor) | **Claude/Agent** (AI agent) | **Yazi/LazyGit** (files/git).
+There is no fixed layout: split panes ad hoc (`Cmd+D`, `Shift+Cmd+D`) or let the agent open tabs and panes through the Rex skill. Sessions live in the Rex Server, so everything comes back — with scrollback — after the app or the machine restarts.
 
 ---
 
@@ -49,7 +40,7 @@ The agent will handle: dependency installation, config backup & merge, Stow depl
 
 | Category | Tool |
 |----------|------|
-| Window / Layout | [cmux](https://cmux.com/) |
+| Terminal / Multiplexer | [Rex](https://www.superlogical.com/rex/docs/llms.txt) |
 | Editor | [Helix](https://helix-editor.com/) |
 | AI Agent | [Claude Code](https://docs.anthropic.com/en/docs/claude-code) / [Gemini CLI](https://github.com/google-gemini/gemini-cli) |
 | File Manager | [Yazi](https://yazi-rs.github.io/) |
@@ -67,7 +58,7 @@ The agent will handle: dependency installation, config backup & merge, Stow depl
 |------|---------|
 | [AGENTS.md](./AGENTS.md) | Standard setup guide — give this to your AI agent |
 | [ONESHOT.md](./ONESHOT.md) | One-shot (opinionated) setup — zero interaction |
-| [CLAUDE.md](./CLAUDE.md) | Design specs & dev workflow (maintainer reference) |
+| [CLAUDE.md](./CLAUDE.md) | Design specs (maintainer reference) |
 | [KEYMAP.md](./KEYMAP.md) | Cheat sheet for all tool shortcuts |
 
 ## Principles
