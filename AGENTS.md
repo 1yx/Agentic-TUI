@@ -249,7 +249,7 @@ Rex stores its app settings in `~/Library/Preferences/com.superlogical.rex.plist
 scripts/rex-settings.sh -n     # dry run: prints the commands
 scripts/rex-settings.sh        # apply; stops at once if Remote Control is off
 ```
-Theme, "Fill Padding with Program Colors", pane style and sidebar position have no entry in the list (no setting action, or a value the plist does not map); set those by hand if the user cares.
+Theme, pane style and sidebar position have no entry in the list (no setting action); set those by hand if the user cares. `app-settings.conf` ends with the plist value each enum writes (`defaults read com.superlogical.rex <key>`), handy when a new setting is added.
 
 #### Agent Shells
 The login shell is fish, but Codex runs every tool command through `bash -lc` and Claude Code through `zsh -l`; pi's `bash -c` inherits the fish that launched it. `~/.bash_profile` and `~/.zprofile` both source `~/.config/shell/agent-env.sh` (stow package `shell`), so all three get the same PATH policy. After any PATH change in `config.fish`, mirror it there and verify:
