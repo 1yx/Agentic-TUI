@@ -2,25 +2,29 @@ import { execSync } from "node:child_process";
 import path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-// Terminal title while pi runs: "<glyph> <git branch>" with the Codicons worktree glyph
-// (U+EC7D, in every Nerd Font), the same as fish_title in the fish package, so the Rex tab
-// shows the branch whether pi or the shell is in front. Outside a repository: the
-// directory name. Replaces pi's own "π - <dir>" title.
-const WORKTREE_GLYPH = "\uec7d";
+// Terminal title while pi runs: "<glyph> <git branch>" with a Material Design icon —
+// U+F062C source-branch in the main checkout, U+F0645 file-tree inside a linked worktree —
+// the same as fish_title in the fish package, so the Rex tab shows the branch whether pi or
+// the shell is in front. Outside a repository: the directory name. Replaces pi's own
+// "π - <dir>" title.
+const BRANCH_GLYPH = "\u{F062C}";
+const WORKTREE_GLYPH = "\u{F0645}";
 
-function gitRef(cwd: string): string | null {
-  const run = (command: string) =>
-    execSync(command, { cwd, stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).toString().trim();
+function git(cwd: string, command: string): string | null {
   try {
-    return run("git branch --show-current") || run("git rev-parse --short HEAD");
+    return execSync(command, { cwd, stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).toString().trim();
   } catch {
     return null;
   }
 }
 
 function terminalTitle(): string {
-  const ref = gitRef(process.cwd());
-  return ref ? `${WORKTREE_GLYPH} ${ref}` : path.basename(process.cwd());
+  const cwd = process.cwd();
+  const ref = git(cwd, "git branch --show-current") || git(cwd, "git rev-parse --short HEAD");
+  if (!ref) return path.basename(cwd);
+  // a linked worktree keeps its git dir under <common>/worktrees/<name>
+  const inWorktree = /\/worktrees\//.test(git(cwd, "git rev-parse --absolute-git-dir") ?? "");
+  return `${inWorktree ? WORKTREE_GLYPH : BRANCH_GLYPH} ${ref}`;
 }
 
 export default function (pi: ExtensionAPI) {
