@@ -259,7 +259,7 @@ Interactions already defined in configuration files:
 | Rex keys | `rex/.config/rex/init.lua` | tmux-style prefix keys on top of the Rex defaults |
 | Rex app settings | `rex/.config/rex/app-settings.conf` → `scripts/rex-settings.sh` | Font, Option → Alt, padding, toolbar, tab icons; applied through Remote Control because Rex keeps app settings in its own plist |
 | Session names | `rex/.config/rex/auto-names.lua` (started by `config.fish`) | A session is labeled after the `~/Repositories/<project>` folder its terminals cd into |
-| Tab names | `fish/.config/fish/functions/fish_title.fish` | The tab shows the git branch of its terminal (OSC title) |
+| Tab names | `fish/.config/fish/functions/fish_title.fish`, `pi/.pi/agent/extensions/terminal-title.ts` | The tab shows the git branch of its terminal (OSC title), set by the shell and, while pi runs, by the extension |
 | Claude Code → Rex | `claude/.claude/settings.json` | SessionStart hook installed by `rex skill setup`; `Bash(rex:*)` allowed |
 | Agent shells | `shell/.config/shell/agent-env.sh`, `bash/.bash_profile`, `zsh/.zprofile` | Codex (`bash -lc`) and Claude Code (`zsh -l`) get fish's PATH policy; see AGENT-SHELLS.md |
 | Stow Deployment | dotfiles package | Unified management of symlinks in HOME |
