@@ -9,6 +9,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 // "π - <dir>" title.
 const BRANCH_GLYPH = "\u{F062C}";
 const WORKTREE_GLYPH = "\u{F0645}";
+// pi's own updateTerminalTitle() runs right after it loads the extensions, i.e. after
+// session_start, so re-apply on a few delayed ticks to end up on top.
+const STARTUP_DELAYS_MS = [1000, 3000];
 
 function git(cwd: string, command: string): string | null {
   try {
@@ -29,7 +32,13 @@ function terminalTitle(): string {
 
 export default function (pi: ExtensionAPI) {
   const apply = (ctx: ExtensionContext) => ctx.ui.setTitle(terminalTitle());
-  pi.on("session_start", async (_event, ctx) => apply(ctx));
+  pi.on("session_start", async (_event, ctx) => {
+    apply(ctx);
+    for (const ms of STARTUP_DELAYS_MS) {
+      const timer = setTimeout(() => apply(ctx), ms);
+      timer.unref?.();
+    }
+  });
   pi.on("agent_settled", async (_event, ctx) => apply(ctx)); // the branch may have changed during the run
   pi.on("session_info_changed", async (_event, ctx) => apply(ctx)); // pi re-titles on a session switch
 }
